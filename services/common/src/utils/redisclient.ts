@@ -18,8 +18,13 @@ export default class RedisClient {
   private envConfig: EnvironmentConfig;
 
   get: (key: string) => Promise<string | null> = () => Promise.resolve(null);
-  set: (key: string, value: string) => Promise<string | null> = () =>
-    Promise.resolve(null);
+  set: (
+    key: string,
+    value: string,
+    options?: { expiration?: { type: 'EX'; value: number } }
+  ) => Promise<string | null> = () => Promise.resolve(null);
+  getDel: (key: string) => Promise<string | null> = () => Promise.resolve(null);
+  incr: (key: string) => Promise<number> = () => Promise.resolve(-1);
   del: (key: string) => Promise<number> = () => Promise.resolve(-1);
   expire: (key: string, seconds: number) => Promise<number> = () =>
     Promise.resolve(-1);
@@ -55,6 +60,8 @@ export default class RedisClient {
 
     this.get = this.client.get.bind(this.client);
     this.set = this.client.set.bind(this.client);
+    this.getDel = this.client.getDel.bind(this.client);
+    this.incr = this.client.incr.bind(this.client);
     this.del = this.client.del.bind(this.client);
     this.expire = this.client.expire.bind(this.client);
     this.keys = this.client.keys.bind(this.client);

@@ -30,7 +30,10 @@ export default function OTP(props: {
     try {
       setLoading(true);
       const response = await apiClient.get(
-        `/api/v2/authenticator/tenant/signedin?otp=${otp}`
+        `/api/v2/authenticator/tenant/signedin?${new URLSearchParams({
+          otp,
+          email
+        })}`
       );
       if (response.status >= 200 && response.status < 300) {
         return window.location.replace(`${BASE_PATH}/`);
