@@ -5,5 +5,6 @@ export interface AccountType {
   email: string;
   password: string;
   mustChangePassword?: boolean;
+  sessionVersion?: number;
   createdDate?: string;
 }

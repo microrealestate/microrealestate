@@ -7,13 +7,13 @@ export function refreshTokenSeconds() {
   return PRODUCTION ? 600 : 12 * 60 * 60;
 }
 
-export async function generateTokens(dbAccount) {
+export async function generateTokens(dbAccount, sessionVersion = 0) {
   const { REFRESH_TOKEN_SECRET, ACCESS_TOKEN_SECRET } =
     Service.getInstance().envConfig.getValues();
   const { _id, ...account } = dbAccount;
   delete account.password;
   const refreshToken = jwt.sign(
-    { type: 'landlord', account },
+    { type: 'landlord', account, sessionVersion },
     REFRESH_TOKEN_SECRET,
     {
       expiresIn: refreshTokenSeconds(),

@@ -87,9 +87,11 @@ export const refreshToken = Middlewares.asyncWrapper(async (req, res) => {
   }
 
   let account;
+  let sessionVersion;
   try {
     const payload = jwt.verify(oldRefreshToken, REFRESH_TOKEN_SECRET);
     account = payload?.account;
+    sessionVersion = payload?.sessionVersion ?? 0;
   } catch (_exc) {
     logger.error('invalid or expired original refresh token');
     await Utils.clearTokens(oldRefreshToken);
@@ -114,11 +116,21 @@ export const refreshToken = Middlewares.asyncWrapper(async (req, res) => {
     throw new ServiceError('invalid credentials', 403);
   }
 
-  const { refreshToken, accessToken } = await Utils.generateTokens({
-    email: dbAccount.email,
-    firstname: dbAccount.firstname,
-    lastname: dbAccount.lastname
-  });
+  if (sessionVersion !== (dbAccount.sessionVersion ?? 0)) {
+    logger.error('original refresh token issued before a password change');
+    await Utils.clearTokens(oldRefreshToken);
+    res.clearCookie('refreshToken', cookieAttrs);
+    throw new ServiceError('invalid credentials', 403);
+  }
+
+  const { refreshToken, accessToken } = await Utils.generateTokens(
+    {
+      email: dbAccount.email,
+      firstname: dbAccount.firstname,
+      lastname: dbAccount.lastname
+    },
+    dbAccount.sessionVersion ?? 0
+  );
 
   if (!refreshToken) {
     res.clearCookie('refreshToken', cookieAttrs);
@@ -147,11 +159,13 @@ export const getSession = Middlewares.asyncWrapper(async (req, res) => {
   }
 
   let email;
+  let sessionVersion;
   try {
     const payload = jwt.verify(refreshToken, REFRESH_TOKEN_SECRET);
     if (payload?.account?.email) {
       email = payload.account.email;
     }
+    sessionVersion = payload?.sessionVersion ?? 0;
   } catch (exc) {
     logger.error(formatError(exc));
     await Utils.clearTokens(refreshToken);
@@ -169,6 +183,12 @@ export const getSession = Middlewares.asyncWrapper(async (req, res) => {
 
   if (!account) {
     logger.error('invalid session account not found in database');
+    throw new ServiceError('invalid session', 401);
+  }
+
+  if (sessionVersion !== (account.sessionVersion ?? 0)) {
+    logger.error('invalid session issued before a password change');
+    await Utils.clearTokens(refreshToken);
     throw new ServiceError('invalid session', 401);
   }
 
@@ -292,7 +312,11 @@ export const resetPassword = Middlewares.asyncWrapper(async (req, res) => {
   const account = await Collections.Account.findOne({
     email: email.toLowerCase()
   });
+  if (!account) {
+    throw new ServiceError('invalid credentials', 403);
+  }
   account.password = password;
+  account.sessionVersion = (account.sessionVersion ?? 0) + 1;
   await account.save();
 
   res.sendStatus(200);
@@ -333,6 +357,7 @@ export const changePassword = Middlewares.asyncWrapper(async (req, res) => {
 
   account.password = newPassword;
   account.mustChangePassword = false;
+  account.sessionVersion = (account.sessionVersion ?? 0) + 1;
   await account.save();
 
   const refreshToken = req.cookies.refreshToken;
@@ -472,11 +497,14 @@ async function userSignIn(req, res) {
     throw new ServiceError('invalid credentials', 401);
   }
 
-  const { refreshToken, accessToken } = await Utils.generateTokens({
-    firstname: account.firstname,
-    lastname: account.lastname,
-    email: account.email
-  });
+  const { refreshToken, accessToken } = await Utils.generateTokens(
+    {
+      firstname: account.firstname,
+      lastname: account.lastname,
+      email: account.email
+    },
+    account.sessionVersion ?? 0
+  );
 
   logger.debug('created a new refresh token');
   res.cookie('refreshToken', refreshToken, {

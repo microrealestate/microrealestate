@@ -30,6 +30,10 @@ const AccountSchema = new Schema<Omit<AccountType, '_id'>>({
     type: Boolean,
     default: false
   },
+  sessionVersion: {
+    type: Number,
+    default: 0
+  },
   createdDate: String
 });
 
