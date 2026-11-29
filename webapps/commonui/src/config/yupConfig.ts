@@ -33,15 +33,20 @@ Yup.addMethod(Yup.string, 'domain', function () {
   });
 });
 
-const withValues = (key: string, values: Record<string, unknown>) => [
-  [key, values]
-];
+export type FormErrorMessage = { key: string; values: Record<string, unknown> };
+const msg = (
+  key: string,
+  values: Record<string, unknown>
+): FormErrorMessage => ({
+  key,
+  values
+});
 
 Yup.setLocale({
   string: {
-    length: ({ length }) => withValues('Enter {length} characters', { length }),
-    min: ({ min }) => withValues('Enter at least {min} characters', { min }),
-    max: ({ max }) => withValues('Enter at most {max} characters', { max }),
+    length: ({ length }) => msg('Enter {length} characters', { length }),
+    min: ({ min }) => msg('Enter at least {min} characters', { min }),
+    max: ({ max }) => msg('Enter at most {max} characters', { max }),
     matches: 'Enter a valid value',
     url: 'Enter a valid URL',
     uuid: 'Enter a valid UUID',
@@ -49,7 +54,6 @@ Yup.setLocale({
     lowercase: 'Enter a lowercase value',
     uppercase: 'Enter an uppercase value',
     email: 'Enter a valid email address'
-    // emails: 'Enter one or more valid email addresses, separated by commas.'
   },
   mixed: {
     required: 'This field is required',
@@ -60,22 +64,19 @@ Yup.setLocale({
   },
   number: {
     min: ({ min }) =>
-      withValues('Enter a value greater than or equal to {min}', { min }),
-    max: ({ max }) =>
-      withValues('Enter a value less than or equal to {max}', { max }),
-    lessThan: ({ less }) =>
-      withValues('Enter a value less than {less}', { less }),
-    moreThan: ({ more }) =>
-      withValues('Enter a value greater than {more}', { more }),
+      msg('Enter a value greater than or equal to {min}', { min }),
+    max: ({ max }) => msg('Enter a value less than or equal to {max}', { max }),
+    lessThan: ({ less }) => msg('Enter a value less than {less}', { less }),
+    moreThan: ({ more }) => msg('Enter a value greater than {more}', { more }),
     positive: 'Enter a positive number',
     negative: 'Enter a negative number',
     integer: 'Enter an integer'
   },
   date: {
     min: ({ min }) =>
-      withValues('Enter a date after {min}', { min: moment(min).format('L') }),
+      msg('Enter a date after {min}', { min: moment(min).format('L') }),
     max: ({ max }) =>
-      withValues('Enter a date before {max}', { max: moment(max).format('L') })
+      msg('Enter a date before {max}', { max: moment(max).format('L') })
   },
   boolean: {
     isValue: 'Enter a valid value'
@@ -84,8 +85,8 @@ Yup.setLocale({
     noUnknown: 'Enter a valid value'
   },
   array: {
-    length: ({ length }) => withValues('Enter {length} items', { length }),
-    min: ({ min }) => withValues('Enter at least {min} items', { min }),
-    max: ({ max }) => withValues('Enter at most {max} items', { max })
+    length: ({ length }) => msg('Enter {length} items', { length }),
+    min: ({ min }) => msg('Enter at least {min} items', { min }),
+    max: ({ max }) => msg('Enter at most {max} items', { max })
   }
 });

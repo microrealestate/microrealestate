@@ -91,7 +91,7 @@ async function renewExpiredContracts() {
         end: tenant.endDate,
         rents: tenant.rents,
         terms: lease.numberOfTerms,
-        frequency: lease.timeRange,
+        rentFrequency: lease.timeRange,
         properties: tenant.properties
       };
       const renewedContract = renew(tenantContract);

@@ -5,18 +5,11 @@ const PRINT_FALLBACK_DELAY = 3000;
 function buildPageRules(geometry) {
   const { margins } = geometry;
 
-  // Explicit dimensions, never a paper name: a named size can lose to the print
-  // destination's own paper, which silently prints an A4 document onto whatever
-  // the destination defaults to while the editor lays out A4. The orientation
-  // swap is already baked into widthMm/heightMm, so no keyword is needed.
-  //
-  // The margins declared here repeat on every sheet — unlike the editor
-  // padding, which only ever applies once to the top of the document.
   return `
     @page {
       size: ${geometry.widthMm}mm ${geometry.heightMm}mm;
-      /* Zero, deliberately. The browser draws its own header and footer — URL,
-         date, page number — inside the page margin, and there is no API to turn
+      /* Zero, deliberately. The browser draws its own header and footer - URL,
+         date, page number - inside the page margin, and there is no API to turn
          that off, so the only way to suppress it is to leave no margin for it to
          occupy. The document's own margins are reinstated below, using exactly
          the model the editor uses on screen: padding for the first and last
@@ -75,11 +68,6 @@ export async function handlePrint(editor) {
   const setup = normalizePageSetup(editor?.state?.doc?.attrs);
   const geometry = getPageGeometry(setup);
 
-  // Off-screen rather than `display: none`: a frame that is never laid out has
-  // no initial containing block to print from, and sizing it to the page keeps
-  // the document's geometry right before `print()` switches to print media.
-  // The width/height *attributes* are pixel-only, so the previous `'100%'` was
-  // invalid and left the frame at its 300x150 default.
   const iframe = document.createElement('iframe');
   iframe.setAttribute('aria-hidden', 'true');
   iframe.style.cssText = `
@@ -102,9 +90,6 @@ export async function handlePrint(editor) {
   for (let i = 0, len = styles.length; i < len; i++) {
     linkHTML += styles[i].outerHTML;
   }
-  // The clone has to keep its page frame, or every `--page-*` custom property
-  // is undefined in the iframe and the sheet's width, min-height and padding
-  // all fall back to their initial values.
   const frameStyle = [
     `--page-width: ${geometry.widthMm}mm`,
     `--page-height: ${geometry.heightMm}mm`,
@@ -129,8 +114,6 @@ export async function handlePrint(editor) {
   </html>
   `;
 
-  // Printing before the copied stylesheets have loaded produces an unstyled
-  // document, so wait for the iframe instead of guessing a delay.
   let printed = false;
   const print = () => {
     if (printed) {
@@ -148,8 +131,6 @@ export async function handlePrint(editor) {
   };
 
   iframe.addEventListener('load', print);
-  // The load event does not fire in every browser for a document.write()
-  // iframe; this keeps the button from doing nothing at all.
   setTimeout(print, PRINT_FALLBACK_DELAY);
 
   printDocument.open();

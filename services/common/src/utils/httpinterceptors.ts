@@ -2,7 +2,6 @@ import * as axios from 'axios';
 import logger, { formatError } from './logger';
 
 export default function httpInterceptors() {
-  // For logging purposes
   axios.default.interceptors.request.use(
     (config) => {
       if (config?.method && config?.url) {

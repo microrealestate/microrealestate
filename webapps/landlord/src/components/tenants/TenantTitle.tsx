@@ -25,7 +25,6 @@ const TenantTitle = observer(function TenantTitle() {
       badge={
         _id && beginDate ? <TenantLeaseStatusBadge tenant={selected} /> : null
       }
-      dataCy="tenantTitle"
     />
   );
 });

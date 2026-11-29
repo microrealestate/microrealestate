@@ -21,7 +21,6 @@ const PropertyTitle = observer(function PropertyTitle() {
       }
       title={_id && name ? name : t('Add a property')}
       badge={_id ? <PropertyStatusBadge property={selected as Unit} /> : null}
-      dataCy="propertyTitle"
     />
   );
 });

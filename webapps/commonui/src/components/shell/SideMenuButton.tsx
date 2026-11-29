@@ -11,7 +11,6 @@ export type MenuItem = {
   label: string;
   pathname?: string;
   subPathnames?: string[];
-  dataCy?: string;
   badge?: number | null;
 };
 
@@ -48,7 +47,6 @@ export function SideMenuButton({
           : 'text-foreground hover:bg-accent hover:text-accent-foreground',
         className
       )}
-      data-cy={item.dataCy}
     >
       {item.Icon ? (
         <item.Icon

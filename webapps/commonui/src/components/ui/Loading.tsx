@@ -13,7 +13,7 @@ export default function Loading({
   return fullScreen ? (
     <div
       className={cn(
-        'z-50 fixed top-0 left-0 right-0 h-full flex items-center justify-center',
+        'z-50 fixed top-0 inset-x-0 h-full flex items-center justify-center',
         className
       )}
     >

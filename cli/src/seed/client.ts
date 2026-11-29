@@ -7,7 +7,6 @@ import axios, {
   type InternalAxiosRequestConfig
 } from 'axios';
 
-// The landlord access token lives 30 seconds
 const ACCESS_TOKEN_TTL_MS = 30 * 1000;
 const REFRESH_MARGIN_MS = 10 * 1000;
 
@@ -54,7 +53,6 @@ export class SeedClient {
     });
   }
 
-  // Only proxied by the gateway when it does not run in production mode.
   async reset() {
     const response = await this.http.delete('/api/reset');
     if (response.status === 404) {

@@ -1,16 +1,4 @@
-const PROPERTY_TYPE_LABELS = {
-  estate: 'Estate',
-  building: 'Building',
-  floor: 'Floor',
-  apartment: 'Apartment',
-  office: 'Office',
-  store: 'Store',
-  room: 'Room',
-  cellar: 'Cellar',
-  garage: 'Garage',
-  parking: 'Parking spot',
-  letterbox: 'Mailbox'
-};
+import { PROPERTY_KIND_LABELS } from '@microrealestate/shared';
 
 const PROPERTY_TYPE_ORDER = [
   'estate',
@@ -28,7 +16,7 @@ const PROPERTY_TYPE_ORDER = [
 
 const types = PROPERTY_TYPE_ORDER.map((id) => ({
   id,
-  labelId: PROPERTY_TYPE_LABELS[id]
+  labelId: PROPERTY_KIND_LABELS[id]
 }));
 
 export default types;

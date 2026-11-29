@@ -6,7 +6,6 @@ export type ParsedVersion = {
   prerelease: string[] | null;
 };
 
-// Accepts `1.2.3`, `v1.2.3` or `1.2.3-rc1`; anything else (`latest`, a sha) is null
 export function parseVersion(value?: string | null): ParsedVersion | null {
   const match = value?.trim().match(VERSION_PATTERN);
   if (!match) {
@@ -37,7 +36,6 @@ function comparePrerelease(a: string[] | null, b: string[] | null) {
   return a.length - b.length;
 }
 
-// Semver precedence: negative when a < b, 0 when equal, positive when a > b
 export function compareVersions(a: ParsedVersion, b: ParsedVersion) {
   for (let i = 0; i < 3; i++) {
     const diff = (a.numbers[i] ?? 0) - (b.numbers[i] ?? 0);
@@ -46,7 +44,6 @@ export function compareVersions(a: ParsedVersion, b: ParsedVersion) {
   return comparePrerelease(a.prerelease, b.prerelease);
 }
 
-// False when either side is not a version
 export function isNewerVersion(
   candidate?: string | null,
   current?: string | null

@@ -1,9 +1,11 @@
 'use client';
 
+import { Badge } from '@microrealestate/commonui/components/ui/badge';
 import { useQuery } from '@tanstack/react-query';
 import { notFound, useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { LuArrowLeft } from 'react-icons/lu';
+import { LeaseDueDate } from '@/components/lease-due-date';
 import { LeaseInfo } from '@/components/lease-info';
 import Page from '@/components/page';
 import { ReceiptNoticeTable } from '@/components/receipt-notice-table';
@@ -31,10 +33,7 @@ export default function TenantNoticesAndReceiptsPage() {
   const showBackLink = (leases?.length ?? 0) > 1;
 
   return (
-    <Page
-      description={t('View your notices and receipts.')}
-      dataCy="tenantNoticesAndReceiptsPage"
-    >
+    <Page description={t('View your notices and receipts.')}>
       {showBackLink && (
         <Link
           href="/noticesandreceipts"
@@ -45,7 +44,15 @@ export default function TenantNoticesAndReceiptsPage() {
         </Link>
       )}
       <div className="space-y-4">
-        <LeaseInfo lease={lease} />
+        <div className="flex flex-col gap-1">
+          <LeaseInfo lease={lease} />
+          {lease.balance < 0 && (
+            <div className="flex items-center gap-2">
+              <LeaseDueDate lease={lease} />
+              {lease.late && <Badge variant="destructive">{t('Late')}</Badge>}
+            </div>
+          )}
+        </div>
         <ReceiptNoticeTable lease={lease} />
       </div>
     </Page>

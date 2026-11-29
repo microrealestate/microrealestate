@@ -1,10 +1,14 @@
 import { Collections, DateFormat, Middlewares } from '@microrealestate/common';
-import type {
-  API,
-  LeaseType,
-  PropertyType,
-  RealmType,
-  TenantType
+import {
+  type API,
+  isRentLate,
+  type LeaseType,
+  type PropertyType,
+  type RealmType,
+  rentDueDate,
+  rentFrequencyOf,
+  rentTermToCollect,
+  type TenantType
 } from '@microrealestate/shared';
 import type { Request, Response } from 'express';
 import moment from 'moment';
@@ -15,7 +19,6 @@ export const getAllTenants: Middlewares.AsyncRequestHandler<
 > = async (request: Request, response: Response) => {
   const email = Middlewares.getCallerEmail(request);
 
-  // find tenants from mongo which has a given email contact
   const dbTenants = await Collections.Tenant.find<
     TenantType<RealmType, LeaseType, PropertyType>
   >({
@@ -31,7 +34,6 @@ export const getAllTenants: Middlewares.AsyncRequestHandler<
     return;
   }
 
-  // the last term considering the current date
   const lastTerm = Number(moment().format('YYYYMMDDHH'));
 
   response.json({
@@ -58,6 +60,15 @@ function toTenantResponse(
     _computeRemainingIterations(tenant, lastTerm, totalAmount);
   const landlord = tenant.realmId;
   const lease = tenant.leaseId;
+  const rentToCollect = _findRentToCollect(tenant, now);
+  const beginDate = tenant.beginDate
+    ? moment(tenant.beginDate, DateFormat.DATE_FORMAT).toDate()
+    : undefined;
+  const dueDate =
+    rentToCollect && rentDueDate(rentToCollect.term, lease, beginDate);
+  const balance = rentToCollect
+    ? (rentToCollect.total.payment || 0) - rentToCollect.total.grandTotal
+    : 0;
   const data: API.Tenant.TenantDataType = {
     tenant: {
       id: tenant._id,
@@ -99,7 +110,7 @@ function toTenantResponse(
       beginDate: tenant.beginDate,
       endDate: tenant.endDate,
       terminationDate: tenant.terminationDate,
-      timeRange: lease?.timeRange ?? 'months',
+      rentFrequency: rentFrequencyOf(lease),
       status: tenant.terminationDate
         ? moment(tenant.terminationDate, DateFormat.DATE_FORMAT).isBefore(now)
           ? 'terminated'
@@ -150,7 +161,21 @@ function toTenantResponse(
               })) || []
           };
         }),
-      balance: _computeBalance(tenant.rents, lastTerm),
+      balance,
+      unpaidCount: rentToCollect
+        ? tenant.rents.filter(
+            ({ term, total }) =>
+              term <= rentToCollect.term &&
+              total.grandTotal - (total.payment || 0) > 0
+          ).length
+        : 0,
+      dueDate: dueDate
+        ? moment(dueDate).format(DateFormat.DATE_FORMAT)
+        : undefined,
+      late:
+        !!rentToCollect &&
+        balance < 0 &&
+        isRentLate(rentToCollect.term, lease, beginDate, now.toDate()),
       deposit:
         (tenant.securityDeposit ?? []).reduce(
           (s, e) => s + (e.amount || 0),
@@ -206,4 +231,18 @@ function _computeBalance(rents: TenantType['rents'], lastTerm: number) {
   const rent = _findCurrentRent(rents, lastTerm);
   if (!rent) return 0;
   return -rent.total.grandTotal + rent.total.payment;
+}
+
+function _findRentToCollect(
+  tenant: TenantType<RealmType, LeaseType, PropertyType>,
+  now: moment.Moment
+) {
+  const frequency = rentFrequencyOf(tenant.leaseId);
+  const start = moment(
+    String(rentTermToCollect(tenant.leaseId, now.toDate())),
+    'YYYYMMDDHH'
+  );
+  const end = Number(moment(start).endOf(frequency).format('YYYYMMDDHH'));
+  const startTerm = Number(start.format('YYYYMMDDHH'));
+  return tenant.rents.find(({ term }) => term >= startTerm && term <= end);
 }

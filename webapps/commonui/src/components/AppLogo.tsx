@@ -4,8 +4,6 @@ import { cn } from '../utils';
 const BLUE = BRAND_COLOR;
 const LIT_WINDOW = BRAND_ACCENT_COLOR;
 
-// Blinks at ~1 s and ~6.5 s on a 10 s loop, so the gaps feel natural (5.5 s, 4.5 s).
-// Switched off when the system asks to reduce motion.
 const ANIMATION_CSS = `
 .mre-eye{transform-box:fill-box;transform-origin:center;animation:mre-blink 10s ease-in-out infinite}
 @keyframes mre-blink{0%,9%,10.8%,64%,65.8%,100%{transform:scaleY(1)}9.9%,64.9%{transform:scaleY(.1)}}

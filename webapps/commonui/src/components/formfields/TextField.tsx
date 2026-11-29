@@ -28,8 +28,6 @@ export function TextField({
   const isPasswordInput = props.type === 'password';
 
   const handleClickShowPassword = useCallback((event: React.MouseEvent) => {
-    // this callback is also called when typing enter in the password field
-    // this avoid to reveal the password when the user submits the form with enter
     if (event.clientX && event.clientY) {
       showPassword((displayPassword) => !displayPassword);
       event.preventDefault();

@@ -96,12 +96,6 @@ export function getPageGeometry(setup: PageSetupType): PageGeometry {
   };
 }
 
-/**
- * ProseMirror has no built-in step for the attributes of the root node, and the
- * doc has no position a `setNodeMarkup` could address. This step rebuilds the
- * doc node around the existing content, which leaves every position untouched,
- * so its position map is the identity and undo works through `invert`.
- */
 class SetDocAttrStep extends Step {
   readonly key: string;
   readonly value: unknown;
@@ -139,9 +133,7 @@ class SetDocAttrStep extends Step {
 
 try {
   Step.jsonID('setDocAttr', SetDocAttrStep);
-} catch {
-  // Already registered by an earlier module evaluation (dev server hot reload).
-}
+} catch {}
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -161,8 +153,6 @@ const PageSetup = Extension.create({
         attributes: {
           pageFormat: {
             default: DEFAULT_PAGE_SETUP.pageFormat,
-            // The doc node is not serialized to HTML, so these keep the
-            // attribute out of any rendered markup.
             parseHTML: () => DEFAULT_PAGE_SETUP.pageFormat,
             renderHTML: () => ({})
           },

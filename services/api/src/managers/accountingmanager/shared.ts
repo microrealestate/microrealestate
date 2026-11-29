@@ -167,7 +167,6 @@ export async function _fetchData(
 export function uniqueProperties(
   properties: TenantProperty[]
 ): TenantProperty[] {
-  // a lease can hold the same property over several periods
   const seen = new Set<string>();
   return properties.filter(({ _id }) => {
     const id = String(_id);

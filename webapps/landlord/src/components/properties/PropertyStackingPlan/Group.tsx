@@ -98,7 +98,7 @@ export function GroupHeader({
       )}
       <span className="text-sm text-muted-foreground">
         {t(
-          '{total, plural, one {# property} other {# properties}} · {rented} rented',
+          '{total, plural, one {# property} other {# properties}} - {rented} rented',
           { total: tiles.length, rented }
         )}
       </span>

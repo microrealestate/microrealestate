@@ -37,7 +37,6 @@ type Warning = {
   title: string;
   text: string;
   tickLabel: string;
-  dataCy: string;
 };
 
 const NAMES_SHOWN = 3;
@@ -75,7 +74,6 @@ export default function SendByEmailDialog({
       ? targets.filter((rent) => rentStatus(rent) === 'paid')
       : [];
   const confirmWord = t('Final reminder');
-  // Case, accents and outer spaces are ignored
   const comparable = (text: string) =>
     text
       .normalize('NFD')
@@ -115,7 +113,6 @@ export default function SendByEmailDialog({
   const close = (isEmailSent: boolean) => {
     setOpen(false);
     onDone?.(isEmailSent);
-    // After the closing animation, so the choice does not flicker
     setTimeout(() => {
       setChosen(null);
       setConfirmText('');
@@ -175,8 +172,7 @@ export default function SendByEmailDialog({
               '{count, plural, one {# tenant already got it} other {# tenants already got it}}. They will get it again.',
               { count: alreadyReceipted.length }
             ),
-      tickLabel: t('Send it again'),
-      dataCy: 'receiptResendConfirm'
+      tickLabel: t('Send it again')
     });
   }
   if (alreadyPaid.length) {
@@ -192,8 +188,7 @@ export default function SendByEmailDialog({
               '{count, plural, one {# tenant has} other {# tenants have}} nothing left to pay this month.',
               { count: alreadyPaid.length }
             ),
-      tickLabel: t('Send it anyway'),
-      dataCy: 'paidNoticeConfirm'
+      tickLabel: t('Send it anyway')
     });
   }
   const allTicked = warnings.every(({ id }) => ticked.has(id));
@@ -321,7 +316,6 @@ export default function SendByEmailDialog({
                       onChange={(event) => setConfirmText(event.target.value)}
                       disabled={sending}
                       autoComplete="off"
-                      data-cy="finalReminderConfirm"
                       className="text-foreground"
                     />
                   </div>
@@ -343,7 +337,6 @@ export default function SendByEmailDialog({
             disabled={
               !targets.length || (isFinalReminder && !confirmed) || !allTicked
             }
-            data-cy="sendEmailConfirm"
           >
             <RiMailSendLine className="size-4" />
             {t('Send to {count, plural, one {# tenant} other {# tenants}}', {
@@ -394,7 +387,7 @@ function DocumentTimeline({
       <div id={promptId} className="text-sm font-medium">
         {t('Choose the document to send')}
       </div>
-      <Alert data-cy="sendSuggestionReason">
+      <Alert>
         <LuInfo className="size-4" />
         <AlertDescription>{t(SUGGESTION_REASONS[suggested])}</AlertDescription>
       </Alert>
@@ -431,11 +424,12 @@ function DocumentTimeline({
             <Label
               key={document.name}
               htmlFor={id}
-              data-cy={`sendDocument-${document.name}`}
               className={cn(
                 'relative flex items-start gap-3 rounded-md px-2 py-3.5 font-normal leading-5 transition-colors sm:flex-col sm:items-center sm:gap-2.5 sm:py-3 sm:text-center',
                 'has-data-[state=checked]:bg-primary/10 has-data-[state=checked]:[&_.step-name]:text-primary has-focus-visible:ring-2 has-focus-visible:ring-ring',
-                off ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-muted/60'
+                off
+                  ? 'cursor-not-allowed'
+                  : 'cursor-pointer hover:bg-accent hover:text-accent-foreground'
               )}
             >
               {previous ? (
@@ -547,12 +541,11 @@ function DocumentList({
           <Label
             key={document.name}
             htmlFor={id}
-            data-cy={`sendDocument-${document.name}`}
             className={cn(
               'flex items-start gap-3 rounded-md p-3 font-normal',
               off
                 ? 'cursor-not-allowed opacity-60'
-                : 'cursor-pointer hover:bg-muted/50 has-data-[state=checked]:bg-primary/5'
+                : 'cursor-pointer hover:bg-accent hover:text-accent-foreground has-data-[state=checked]:bg-primary/5'
             )}
           >
             <RadioGroupItem
@@ -605,7 +598,6 @@ function ConfirmAlert({
             checked={checked}
             onCheckedChange={(value) => onCheckedChange(value === true)}
             disabled={disabled}
-            data-cy={warning.dataCy}
           />
           {warning.tickLabel}
         </Label>

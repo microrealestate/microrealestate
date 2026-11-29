@@ -86,7 +86,6 @@ function PaymentPartForm({ term, payments }) {
       paymentTypes={paymentTypes.itemList}
       typeKey="type"
       defaultMonth={moment(momentTerm).startOf('month')}
-      dataCy={{ reference: 'paymentReference', amount: 'paymentAmount' }}
     />
   );
 }
@@ -175,8 +174,6 @@ function PaymentTabs({ rent, onSubmit }, ref) {
         return formRef?.current?.dirty;
       },
       async submit() {
-        // Hack to workaround a formik issue when calling submitForm imperatively: form errors are not shown.
-        // Imperativly clicking on the button makes the form behaving properly.
         submitButtonRef?.current?.click();
       },
       setValues(rent) {
@@ -203,25 +200,16 @@ function PaymentTabs({ rent, onSubmit }, ref) {
         ...clonedValues
       };
 
-      const period = moment(String(rent.term), 'YYYYMMDDHH');
-      const periodAsString = period.format('YYYY.MM');
       try {
         await store.rent.pay(String(rent.term), payment);
-        queryClient.invalidateQueries({
-          queryKey: [QueryKeys.RENTS, periodAsString]
-        });
-        queryClient.invalidateQueries({
-          queryKey: [QueryKeys.TOP_UNPAID]
-        });
-        queryClient.invalidateQueries({
-          queryKey: [QueryKeys.REVENUES_BREAKDOWN, period.year()]
-        });
-        queryClient.invalidateQueries({
-          queryKey: [QueryKeys.YEAR_REVENUES, period.year()]
-        });
-        queryClient.invalidateQueries({
-          queryKey: [QueryKeys.MONTH_REVENUES, period.year()]
-        });
+        for (const key of [
+          QueryKeys.RENTS,
+          QueryKeys.TOP_UNPAID,
+          QueryKeys.REVENUES_BREAKDOWN,
+          QueryKeys.REVENUES
+        ]) {
+          queryClient.invalidateQueries({ queryKey: [key] });
+        }
         onSubmit?.();
       } catch (error) {
         console.error(error);
@@ -278,10 +266,6 @@ function PaymentTabs({ rent, onSubmit }, ref) {
               </Collapse>
             </div>
 
-            {/* 
-                Hack to workaround a formik issue when calling submitForm imperatively: form errors are not shown.
-                Imperativly clicking on the button makes the form behaving properly. 
-              */}
             <Button ref={submitButtonRef} className="hidden" type="submit" />
           </Form>
         );

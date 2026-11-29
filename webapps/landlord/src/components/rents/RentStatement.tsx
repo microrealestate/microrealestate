@@ -7,7 +7,6 @@ import type { ReactNode } from 'react';
 import { LuCheck } from 'react-icons/lu';
 import usePaymentTypes from '../../hooks/usePaymentTypes';
 import PaymentIcon from '../payment/PaymentIcon';
-import { RentStatusBadge } from './RentCells';
 import { getRentAmounts } from './RentDetails';
 import { leftToPay, paidPercent } from './rentView';
 import type { MonthRent } from './types';
@@ -62,11 +61,7 @@ export function RentBalanceSummary({ rent }: { rent: MonthRent }) {
   const percent = paidPercent(rent);
 
   return (
-    <div
-      className="rounded-lg border bg-muted/40 p-4"
-      data-cy="rent-balance"
-      data-cy-amount={rent.newBalance}
-    >
+    <div className="rounded-lg border bg-muted/40 p-4">
       <div className="flex items-start justify-between gap-3">
         {left > 0 ? (
           <div>
@@ -76,6 +71,13 @@ export function RentBalanceSummary({ rent }: { rent: MonthRent }) {
             <div className="text-3xl font-bold tabular-nums whitespace-nowrap md:text-2xl">
               {formatNumber(left)}
             </div>
+            {rent.dueDate ? (
+              <div className="text-sm text-muted-foreground md:text-xs">
+                {t('Due {date}', {
+                  date: moment(rent.dueDate).format('L')
+                })}
+              </div>
+            ) : null}
           </div>
         ) : left < 0 ? (
           <div>
@@ -92,7 +94,6 @@ export function RentBalanceSummary({ rent }: { rent: MonthRent }) {
             {t('Paid in full')}
           </div>
         )}
-        <RentStatusBadge rent={rent} />
       </div>
       <div className="mt-3 flex items-center gap-3">
         <Progress
@@ -149,8 +150,6 @@ export function RentCharges({ rent }: { rent: MonthRent }) {
         amount={amounts.totalAmount}
         deducted={amounts.isOverpaid}
         strong
-        data-cy="rent-total"
-        data-cy-amount={amounts.totalAmount}
       />
     </div>
   );
@@ -177,10 +176,6 @@ export function RentPayments({ rent }: { rent: MonthRent }) {
         <div
           key={`${payment.type}-${index}`}
           className="flex items-center justify-between gap-4 py-2 md:py-1.5"
-          data-cy="rentPayment"
-          data-cy-date={moment(payment.date).format('YYYY-MM-DDTHH:mm')}
-          data-cy-reference={payment.reference ?? ''}
-          data-cy-amount={payment.amount}
         >
           <div className="flex min-w-0 items-center gap-2">
             <span
@@ -197,7 +192,7 @@ export function RentPayments({ rent }: { rent: MonthRent }) {
               </div>
               <div className="truncate text-sm text-muted-foreground md:text-xs">
                 {methodLabel(payment.type)}
-                {payment.reference ? <span> · {payment.reference}</span> : null}
+                {payment.reference ? <span> - {payment.reference}</span> : null}
               </div>
             </div>
           </div>

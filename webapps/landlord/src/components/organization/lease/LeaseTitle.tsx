@@ -25,7 +25,6 @@ const LeaseTitle = observer(function LeaseTitle() {
           <Badge variant="outline">{t('Inactive')}</Badge>
         ) : null
       }
-      dataCy="contractTitle"
     />
   );
 });

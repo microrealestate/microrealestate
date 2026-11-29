@@ -72,7 +72,7 @@ export default function ResetPassword({ params }) {
             <Form className="space-y-10 w-full">
               <div className="p-5 md:p-0 md:max-w-sm w-full m-auto space-y-6">
                 <div className="text-2xl font-medium text-secondary-foreground">
-                  {t('Reset your password')}
+                  {t('Choose a new password')}
                 </div>
                 <TextField
                   id="password"
@@ -97,11 +97,9 @@ export default function ResetPassword({ params }) {
           );
         }}
       </Formik>
-      <div className="absolute mt-0 bottom-10 flex flex-col items-center w-full">
+      <div className="mt-10 flex flex-col items-center w-full">
         {t('Do you already have an account?')}
-        <Link href="/signin" data-cy="signin">
-          {t('Sign in')}
-        </Link>
+        <Link href="/signin">{t('Sign in')}</Link>
       </div>
     </>
   );

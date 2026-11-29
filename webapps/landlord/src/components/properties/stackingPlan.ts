@@ -40,10 +40,6 @@ export function sortUnits(units: Unit[]) {
   );
 }
 
-// A group can include others and already includes some, or is not let itself
-// and drawn as an empty container until it does. An empty estate, building
-// or floor stays a tile: a labelled row with nothing in it says less than the
-// tile itself. Everything else is a tile.
 export function isGroup(unit: Unit, units: Unit[]) {
   if (!unit.type || !canHaveChildren(unit.type)) {
     return false;
@@ -102,7 +98,6 @@ function blockContent(group: Unit, units: Unit[], matches?: Set<string>) {
     if (!isStructural(child, units)) {
       continue;
     }
-    // a floor holding floors cannot happen (kinds matrix), but would nest
     const isRow =
       child.type === 'floor' &&
       !childUnits(child._id, units).some((unit) => isStructural(unit, units));
@@ -138,7 +133,6 @@ function blockContent(group: Unit, units: Unit[], matches?: Set<string>) {
 
 export function stackingPlan(units: Unit[], matches?: Set<string>) {
   const ids = new Set(units.map(({ _id }) => _id));
-  // a property whose parent is gone counts as part of nothing
   const roots = sortUnits(
     units.filter(({ parentId }) => !parentId || !ids.has(parentId))
   );

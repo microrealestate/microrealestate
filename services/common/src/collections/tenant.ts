@@ -6,13 +6,10 @@ import Realm from './realm';
 import type { MongooseDocType } from './types';
 
 const TenantSchema = new Schema<Omit<TenantType, '_id'>>({
-  // Organization
   realmId: { type: String, ref: Realm, required: true },
 
-  // individual details
   name: { type: String, required: true },
 
-  // company details
   isCompany: Boolean,
   company: String,
   manager: String,
@@ -21,7 +18,6 @@ const TenantSchema = new Schema<Omit<TenantType, '_id'>>({
   rcs: String,
   capital: Number,
 
-  // address
   street1: String,
   street2: String,
   zipCode: String,
@@ -29,7 +25,6 @@ const TenantSchema = new Schema<Omit<TenantType, '_id'>>({
   state: String,
   country: String,
 
-  // contacts
   contacts: {
     type: [
       {
@@ -42,9 +37,8 @@ const TenantSchema = new Schema<Omit<TenantType, '_id'>>({
     default: []
   },
 
-  // contract
   reference: { type: String, required: true },
-  contract: String, //TODO remove contract, now leaseId is sufficient
+  contract: String,
   leaseId: { type: String, ref: Lease },
   beginDate: String,
   endDate: String,
@@ -55,7 +49,6 @@ const TenantSchema = new Schema<Omit<TenantType, '_id'>>({
     type: [
       {
         _id: false,
-        // TODO remove propertyId as ref of Property to keep it as a string
         propertyId: { type: String, ref: Property, required: true },
         property: { type: PropertySchema, required: true },
         rent: { type: Number, required: true },
@@ -173,7 +166,6 @@ const TenantSchema = new Schema<Omit<TenantType, '_id'>>({
     default: []
   },
 
-  // billing
   isVat: Boolean,
   vatRatio: Number,
   discount: Number,
@@ -211,7 +203,6 @@ const TenantSchema = new Schema<Omit<TenantType, '_id'>>({
     default: []
   },
 
-  // ui state
   stepperMode: { type: Boolean, default: false }
 });
 

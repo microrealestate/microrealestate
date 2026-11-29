@@ -23,13 +23,9 @@ type GitHubRelease = {
 const CACHE_KEY = 'mre-releases';
 const CACHE_MS = 12 * 60 * 60 * 1000;
 
-// Kept across reloads and tabs to spare GitHub's unauthenticated limit (60
-// calls an hour per IP). It holds every stable release, so the comparison with
-// the running one is redone on each read and stays right after an update.
 function readCache(): ReleaseNotes[] | null {
   try {
     const cached = JSON.parse(window.localStorage.getItem(CACHE_KEY) || 'null');
-    // anything but the shape written below is ignored and fetched again
     return cached &&
       Date.now() - cached.checkedAt < CACHE_MS &&
       Array.isArray(cached.releases) &&
@@ -51,14 +47,9 @@ function writeCache(releases: ReleaseNotes[]) {
       CACHE_KEY,
       JSON.stringify({ checkedAt: Date.now(), releases })
     );
-  } catch {
-    // storage blocked: GitHub is asked again on the next load
-  }
+  } catch {}
 }
 
-// Stable releases, newest first. Their notes are the repository's
-// changelog/<version>.md, which the release workflow publishes as the body;
-// GitHub renders it (`body_html`), so no markdown parser ships to the browser.
 async function fetchReleases(): Promise<ReleaseNotes[]> {
   const cached = readCache();
   if (cached) {
@@ -86,7 +77,6 @@ async function fetchReleases(): Promise<ReleaseNotes[]> {
   return releases;
 }
 
-// The stable releases newer than the running one, newest first
 export default function useNewReleases(): ReleaseNotes[] {
   const demoMode = useEnv('DEMO_MODE') === 'true';
   const { data } = useQuery({

@@ -15,8 +15,6 @@ export function StickyHeader({
     const sentinel = sentinelRef.current;
     if (!sentinel) return;
 
-    // Stick right under what the app shell pins at the top (environment
-    // strip + top bar); 0 outside the shell
     const offset =
       Number.parseFloat(
         getComputedStyle(sentinel).getPropertyValue('--shell-top')
@@ -36,7 +34,6 @@ export function StickyHeader({
       <div
         className={cn(
           'sticky top-(--shell-top,0px) z-40 bg-card p-3 transition-shadow',
-          // Stuck: flush edge to edge on phones, a floating card from md up
           stuck
             ? '-mx-4 rounded-none border-b md:mx-0 md:rounded-lg md:border md:shadow-md'
             : 'rounded-lg border',

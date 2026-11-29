@@ -1,6 +1,8 @@
 'use client';
 
+import { bucketBounds } from '@microrealestate/commonui/components/ui/PeriodRangePicker';
 import { toast } from '@microrealestate/commonui/components/ui/sonner';
+import { PERIOD_UNITS } from '@microrealestate/shared';
 import { useQuery } from '@tanstack/react-query';
 import moment from 'moment';
 import { useSearchParams } from 'next/navigation';
@@ -26,7 +28,9 @@ import SearchFilterBar, {
   type SearchSelection,
   selectedValues
 } from '@/components/SearchFilterBar';
+import usePeriodUnit from '@/hooks/usePeriodUnit';
 import { useStore } from '@/providers/StoreProvider';
+import { periodUnitLabels, rentsDueTitle } from '@/utils';
 import { fetchRents, QueryKeys } from '@/utils/restcalls';
 
 type RentFilters = { statuses: string[]; searchText: string };
@@ -46,12 +50,10 @@ function _filterData(data: MonthRents | undefined, filters: RentFilters) {
 
     filteredItems = filteredItems.filter(
       ({ occupant: { isCompany, name, manager, contacts }, payments }) => {
-        // Search match name
         let found =
           name.replace(regExp, '').toLowerCase().indexOf(cleanedSearchText) !==
           -1;
 
-        // Search match manager
         if (!found && isCompany) {
           found =
             (manager ?? '')
@@ -60,7 +62,6 @@ function _filterData(data: MonthRents | undefined, filters: RentFilters) {
               .indexOf(cleanedSearchText) !== -1;
         }
 
-        // Search match contact
         if (!found) {
           found = !!contacts
             ?.map(({ name: contact = '', email = '', phone1: phone = '' }) => ({
@@ -76,7 +77,6 @@ function _filterData(data: MonthRents | undefined, filters: RentFilters) {
             ).length;
         }
 
-        // Search match in payment references
         if (!found) {
           found = !!payments?.find(
             ({ reference = '' }) =>
@@ -96,21 +96,30 @@ function _filterData(data: MonthRents | undefined, filters: RentFilters) {
 
 const RENTS_PER_PAGE = 50;
 
+const PERIOD_DATE_FORMAT = 'YYYY-MM-DD';
+
 function Rents() {
   const t = useTranslations('common');
   const store = useStore();
   const searchParams = useSearchParams();
   const fromParam = searchParams.get('from');
+  const unit = usePeriodUnit();
 
   const period = useMemo(
-    () => (fromParam ? moment(fromParam, 'YYYY-MM-DD') : moment()),
-    [fromParam]
+    () => ({
+      unit,
+      ...bucketBounds(
+        fromParam ? moment(fromParam, PERIOD_DATE_FORMAT) : moment(),
+        unit
+      )
+    }),
+    [fromParam, unit]
   );
-  const yearMonth = period.format('YYYY.MM');
+  const periodKey = `${unit}_${period.from.format(PERIOD_DATE_FORMAT)}`;
 
   const { data, isError, isLoading } = useQuery<MonthRents>({
-    queryKey: [QueryKeys.RENTS, yearMonth],
-    queryFn: () => fetchRents(store, yearMonth)
+    queryKey: [QueryKeys.RENTS, periodKey],
+    queryFn: () => fetchRents(store, period)
   });
   const selection = useMultiSelection({ alwaysOn: true });
   const [searchFilters, setSearchFilters] = useState<RentFilters>({
@@ -119,9 +128,9 @@ function Rents() {
   });
   const [sort, setSort] = useState<RentSort>(DEFAULT_RENT_SORT);
 
-  const [selectionMonth, setSelectionMonth] = useState(yearMonth);
-  if (selectionMonth !== yearMonth) {
-    setSelectionMonth(yearMonth);
+  const [selectionPeriod, setSelectionPeriod] = useState(periodKey);
+  if (selectionPeriod !== periodKey) {
+    setSelectionPeriod(periodKey);
     selection.clear();
   }
 
@@ -149,7 +158,7 @@ function Rents() {
   }, []);
 
   const statusLabels = useRentStatusLabels();
-  const monthLabel = period.format('MMMM YYYY');
+  const title = rentsDueTitle(t, unit, period);
   const filters = useMemo<SearchFilter[]>(
     () => [
       {
@@ -161,12 +170,16 @@ function Rents() {
         id: 'filter.period',
         type: 'period',
         label: t('Period'),
-        timeRange: 'months',
-        defaultPeriod: period,
-        clearable: false
+        timeRange: unit,
+        defaultPeriod: period.from,
+        clearable: false,
+        units: PERIOD_UNITS.map((value) => ({
+          value,
+          label: periodUnitLabels(t)[value]
+        }))
       }
     ],
-    [t, period, statusLabels]
+    [t, unit, period, statusLabels]
   );
 
   if (isError) {
@@ -176,11 +189,10 @@ function Rents() {
   return (
     <Page
       description={t(
-        "Follow each tenant's rent for the month, record payments and send payment notices and receipts."
+        'Follow the rents due in the period, record payments and send payment notices and receipts.'
       )}
-      dataCy="rentsPage"
       loading={isLoading}
-      summary={<RentOverview data={data?.overview} rents={data?.rents} />}
+      summary={<RentOverview data={data?.overview} />}
       toolbar={
         <SearchFilterBar
           placeholder={t('Search by tenant, contact or payment reference')}
@@ -189,9 +201,7 @@ function Rents() {
           className="grow"
         />
       }
-      title={t('Rents of {monthYear}', {
-        monthYear: monthLabel
-      })}
+      title={title}
     >
       <PaginatedList items={filteredRents} pageSize={RENTS_PER_PAGE}>
         {(pageRents) => (
@@ -200,8 +210,7 @@ function Rents() {
             filteredRents={filteredRents}
             monthRents={data?.rents}
             selection={selection}
-            yearMonth={yearMonth}
-            periodLabel={monthLabel}
+            pagePeriod={period}
             sort={sort}
             onSort={handleSort}
           />

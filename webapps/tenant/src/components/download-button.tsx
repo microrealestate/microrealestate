@@ -23,7 +23,6 @@ export function DownloadButton({
 } & ButtonProps) {
   const t = useTranslations('common');
   const [downloading, setDownloading] = useState(false);
-  // 'rentnotice' is presented as a "notice" in the UI (Notice column header)
   const documentLabel = t(documentType === 'rentnotice' ? 'notice' : 'receipt');
 
   const handleClick = async () => {
@@ -54,9 +53,8 @@ export function DownloadButton({
       onClick={handleClick}
       disabled={downloading || rest.disabled}
       aria-label={documentLabel}
-      data-cy={`${documentType}-download`}
     >
-      <Download className="h-4 w-4" />
+      <Download className="size-4" />
     </Button>
   );
 }

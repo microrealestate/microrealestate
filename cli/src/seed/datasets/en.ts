@@ -125,7 +125,6 @@ const dataset: DemoDataset = {
         }
       ],
       isVat: true,
-      // New York City combined sales tax
       vatRatio: 0.08875,
       expectedSecurityDeposit: 11000,
       beginMonthsAgo: 14,

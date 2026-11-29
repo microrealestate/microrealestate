@@ -7,8 +7,6 @@ interface HelperOptions {
   hash?: Record<string, unknown>;
 }
 
-// Handlebars appends an options object to every helper call, so the declared parameters are
-// read off the front and the options object off the back.
 function _split(params: unknown[]): [unknown[], HelperOptions | undefined] {
   return [
     params.slice(0, -1),
@@ -27,9 +25,6 @@ export default function ({
   i18n.setLocale(locale);
 
   return {
-    // The message catalogs carry markup (`<strong>{{term}}</strong>`) and i18n runs its own
-    // mustache pass over the named parameters, escaping `{{name}}` and leaving `{{{name}}}` raw.
-    // Returning a SafeString hands that result through untouched instead of escaping it twice.
     t: (...params: unknown[]) => {
       const [args, options] = _split(params);
       const [message] = args as [string];
@@ -79,7 +74,6 @@ export default function ({
       }
 
       if (timeRange === 'weeks') {
-        // TODO: should be formatted with i18n
         return `${term.format('MMM')} ${term
           .startOf('week')
           .format('Do')} - ${term.endOf('week').format('Do')}`;
@@ -87,6 +81,13 @@ export default function ({
 
       if (timeRange === 'months') {
         return term.format('MMMM YYYY');
+      }
+
+      if (timeRange === 'quarters') {
+        return i18n.__('Q{{quarter}} {{year}}', {
+          quarter: term.format('Q'),
+          year: term.format('YYYY')
+        });
       }
 
       if (timeRange === 'years') {

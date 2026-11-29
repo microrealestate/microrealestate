@@ -41,14 +41,13 @@ export default async function RootLayout(props: {
 
   const { locale } = params;
 
-  // A path that skips the middleware (see its matcher) must not render a page.
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
 
   const { children } = props;
 
-  noStore(); // Opt into dynamic rendering
+  noStore();
 
   const messages = await getMessages();
 

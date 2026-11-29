@@ -1,16 +1,18 @@
 import { ChartContainer } from '@microrealestate/commonui/components/ui/chart';
+import { bucketBounds } from '@microrealestate/commonui/components/ui/PeriodRangePicker';
 import { useFormatNumber } from '@microrealestate/commonui/providers/CurrencyProvider';
-import { useQuery } from '@tanstack/react-query';
+import { cn } from '@microrealestate/commonui/utils';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { observer } from 'mobx-react-lite';
 import moment from 'moment';
 import { useTranslations } from 'next-intl';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuBanknote } from 'react-icons/lu';
 import {
   Bar,
   BarChart,
+  Cell,
   LabelList,
-  Legend,
   ReferenceArea,
   ReferenceLine,
   XAxis,
@@ -21,9 +23,22 @@ import { useRouter } from '@/i18n/navigation';
 import { fetchRevenuesBreakdown, QueryKeys } from '@/utils/restcalls';
 import { DashboardCard } from '../dashboard/DashboardCard';
 
-const estimateTextWidth = (text, fontSize) => text.length * fontSize * 0.62;
+let measureContext;
+
+function estimateTextWidth(text, fontSize) {
+  if (typeof document === 'undefined') {
+    return text.length * fontSize * 0.62;
+  }
+  measureContext ??= document.createElement('canvas').getContext('2d');
+  measureContext.font = `${fontSize}px ${getComputedStyle(document.body).fontFamily}`;
+  return measureContext.measureText(text).width;
+}
 
 const LABEL_GAP = 4;
+
+const TICK_OFFSET = 8;
+
+const VERTICAL_MARGIN = 5;
 
 const renderAmountLabel =
   ({ side, fontSize, formatNumber }) =>
@@ -41,61 +56,129 @@ const renderAmountLabel =
         textAnchor={side === 'paid' ? 'start' : 'end'}
         fontSize={fontSize}
         className="tracking-tight tabular-nums"
-        fill={side === 'paid' ? 'var(--success)' : 'var(--warning)'}
+        fill="var(--foreground)"
       >
         {formatNumber(Math.abs(value))}
       </text>
     );
   };
 
-function revenuesBreakdownCard() {
+const YEARS_SHOWN = 5;
+
+function chartWindow(unit) {
+  const now = moment();
+  if (unit === 'weeks') {
+    return {
+      from: bucketBounds(now.clone().startOf('year'), 'weeks').from,
+      to: bucketBounds(now.clone().endOf('year'), 'weeks').to
+    };
+  }
+  if (unit === 'years') {
+    return {
+      from: now
+        .clone()
+        .subtract(YEARS_SHOWN - 1, 'years')
+        .startOf('year'),
+      to: now.clone().endOf('year')
+    };
+  }
+  return bucketBounds(now, 'years');
+}
+
+/**
+ * The rents due in each period of `unit`, over the window of `chartWindow`
+ * @param {{ unit: import('@microrealestate/shared').PeriodUnit }} props
+ */
+function revenuesBreakdownCard({ unit }) {
   const router = useRouter();
   const t = useTranslations('common');
   const formatNumber = useFormatNumber();
   const isDesktop = useMediaQuery('(min-width: 768px)');
 
-  const currentYear = moment().year();
+  const chartPeriod = chartWindow(unit);
+  const from = chartPeriod.from.format('YYYY-MM-DD');
+  const to = chartPeriod.to.format('YYYY-MM-DD');
 
   const {
     data: rawData,
     isLoading,
-    error
+    error,
+    isPlaceholderData
   } = useQuery({
-    queryKey: [QueryKeys.REVENUES_BREAKDOWN, currentYear],
-    queryFn: () => fetchRevenuesBreakdown(currentYear),
+    queryKey: [QueryKeys.REVENUES_BREAKDOWN, unit, from],
+    queryFn: async () => ({
+      unit,
+      bars: await fetchRevenuesBreakdown({ from, to, unit })
+    }),
     refetchOnMount: 'always',
-    retry: 3
+    retry: 3,
+    placeholderData: keepPreviousData
   });
+
+  const shownUnit = rawData?.unit ?? unit;
 
   const data = useMemo(() => {
     const now = moment();
-    return rawData?.reduce((acc, revenues) => {
-      const revenuesMoment = moment(revenues.month, 'YYYYMM');
-      const graphData = {
-        ...revenues,
-        name: revenuesMoment.format('MMM'),
-        yearMonth: revenuesMoment.format('YYYY.MM')
-      };
-      if (revenuesMoment.isSameOrBefore(now)) {
-        acc.push(graphData);
-      } else {
-        acc.push({
-          ...graphData,
-          notPaid: 0
+    return rawData?.bars.map((revenues) => {
+      const start = moment(revenues.period, 'YYYY-MM-DD');
+      let name = start.format('YYYY');
+      let day = null;
+      if (rawData.unit === 'weeks') {
+        name = t('W{week}', { week: start.format('w') });
+        day = start.format('D MMM');
+      } else if (rawData.unit === 'months') {
+        name = start.format('MMM');
+      } else if (rawData.unit === 'quarters') {
+        name = t('Q{quarter} {year}', {
+          quarter: start.format('Q'),
+          year: start.format('YYYY')
         });
       }
-      return acc;
-    }, []);
-  }, [rawData]);
+      return {
+        ...revenues,
+        name,
+        day,
+        current: now.isBetween(
+          start,
+          start.clone().add(1, rawData.unit),
+          undefined,
+          '[)'
+        ),
+        past: !start.clone().add(1, rawData.unit).isAfter(now),
+        notPaid: start.isAfter(now) ? 0 : revenues.notPaid
+      };
+    });
+  }, [rawData, t]);
 
   const labelFontSize = isDesktop ? 12 : 9;
   const barSize = isDesktop ? 18 : 12;
-  const yAxisWidth = isDesktop ? 60 : 30;
-  // gap between the bars and the lane edges
+  const dayFontSize = isDesktop ? 10 : 8;
+  const yAxisWidth = Math.max(
+    isDesktop ? 60 : 30,
+    ...(data ?? []).map(
+      ({ name, day }) =>
+        Math.max(
+          estimateTextWidth(name, labelFontSize),
+          day ? estimateTextWidth(day, dayFontSize) : 0
+        ) +
+        TICK_OFFSET +
+        2 * LABEL_GAP
+    )
+  );
   const xAxisPadding = isDesktop ? 16 : 8;
   const rowHeight = barSize + (isDesktop ? 14 : 10);
-  const legendHeight = 36;
-  const chartHeight = (data?.length || 12) * rowHeight + legendHeight;
+  const chartHeight = (data?.length || 12) * rowHeight + 2 * VERTICAL_MARGIN;
+
+  const scrollRef = useRef(null);
+  useEffect(() => {
+    const box = scrollRef.current;
+    const index = data?.findIndex(({ current }) => current) ?? -1;
+    if (!box || index < 0) {
+      return;
+    }
+    box.scrollTop =
+      VERTICAL_MARGIN + index * rowHeight - (box.clientHeight - rowHeight) / 2;
+  }, [data, rowHeight]);
 
   const [chartElement, setChartElement] = useState(null);
   const [chartWidth, setChartWidth] = useState(0);
@@ -116,7 +199,7 @@ function revenuesBreakdownCard() {
     );
     const maxPaid = Math.max(0, ...paid);
     const maxUnpaid = Math.max(0, ...unpaid);
-    const plotWidth = chartWidth - yAxisWidth - 2 * xAxisPadding;
+    const plotWidth = chartWidth - LABEL_GAP - yAxisWidth - 2 * xAxisPadding;
     if (plotWidth <= 0 || maxPaid + maxUnpaid === 0) {
       return ['dataMin', 'dataMax'];
     }
@@ -135,7 +218,6 @@ function revenuesBreakdownCard() {
         ]);
     const paidShares = labelShares(paid);
     const unpaidShares = labelShares(unpaid);
-    // a label's width in values depends on the span: iterate
     const sideEnd = (shares, span) =>
       shares.reduce(
         (end, [value, share]) => Math.max(end, value + share * span),
@@ -152,26 +234,43 @@ function revenuesBreakdownCard() {
   }, [data, chartWidth, yAxisWidth, xAxisPadding, formatNumber, labelFontSize]);
 
   const handleClick = (dataKey) => (data) => {
-    const { yearMonth } = data;
     const statuses = dataKey === 'paid' ? 'partiallypaid,paid' : 'notpaid';
-    const period = moment(yearMonth, 'YYYY.MM', true);
-    const from = period.clone().startOf('month').format('YYYY-MM-DD');
-    const to = period.clone().endOf('month').format('YYYY-MM-DD');
-    router.push(`/rents?from=${from}&to=${to}&filter.statuses=${statuses}`);
+    const bar = bucketBounds(moment(data.period, 'YYYY-MM-DD'), shownUnit);
+    router.push(
+      `/rents?unit=${shownUnit}&from=${bar.from.format('YYYY-MM-DD')}&to=${bar.to.format('YYYY-MM-DD')}&filter.statuses=${statuses}`
+    );
+  };
+
+  let title;
+  if (unit === 'years') {
+    title = t('Rents due from {from} to {to}', {
+      from: chartPeriod.from.format('YYYY'),
+      to: chartPeriod.to.format('YYYY')
+    });
+  } else {
+    title = t('Rents due in {period}', {
+      period: chartPeriod.from.format('YYYY'),
+      unit: 'years'
+    });
+  }
+  const descriptions = {
+    weeks: t('Rents by week'),
+    months: t('Rents by month'),
+    quarters: t('Rents by quarter'),
+    years: t('Rents by year')
   };
 
   return (
     <DashboardCard
       Icon={LuBanknote}
-      title={t('Rents of {year}', {
-        year: moment().format('YYYY')
-      })}
-      description={t('Rents for the year')}
+      title={title}
+      description={descriptions[shownUnit]}
       loading={isLoading}
-      renderContent={() =>
-        error ? (
-          '-'
-        ) : (
+      renderContent={() => {
+        if (error) {
+          return '-';
+        }
+        const chart = (
           <ChartContainer
             ref={setChartElement}
             config={{
@@ -185,7 +284,12 @@ function revenuesBreakdownCard() {
               data={data}
               layout="vertical"
               stackOffset="sign"
-              margin={{ top: 5, right: 0, bottom: 5, left: 0 }}
+              margin={{
+                top: VERTICAL_MARGIN,
+                right: 0,
+                bottom: VERTICAL_MARGIN,
+                left: LABEL_GAP
+              }}
             >
               <XAxis
                 type="number"
@@ -194,51 +298,62 @@ function revenuesBreakdownCard() {
                 padding={{ left: xAxisPadding, right: xAxisPadding }}
               />
               <YAxis
-                dataKey="name"
+                dataKey="period"
                 hide={false}
                 axisLine={false}
                 tickLine={false}
                 type="category"
                 width={yAxisWidth}
-                tick={(props) => {
-                  const { x, y, payload } = props;
+                tick={({ x, y, payload }) => {
+                  const bar = data?.find(
+                    ({ period }) => period === payload.value
+                  );
+                  if (!bar) {
+                    return null;
+                  }
                   return (
                     <text
-                      x={x - (isDesktop ? 30 : 22)}
+                      x={x - LABEL_GAP}
                       y={y}
+                      textAnchor="end"
                       dominantBaseline="central"
-                      className="text-[9px] md:text-xs"
-                      fill="var(--muted-foreground)"
+                      className={cn(
+                        'text-[9px] md:text-xs',
+                        bar.current && 'font-medium'
+                      )}
+                      fill={
+                        bar.current
+                          ? 'var(--foreground)'
+                          : 'var(--muted-foreground)'
+                      }
                     >
-                      {payload.value}
+                      {bar.day ? (
+                        <>
+                          <tspan x={x - LABEL_GAP} dy="-0.55em">
+                            {bar.name}
+                          </tspan>
+                          <tspan
+                            x={x - LABEL_GAP}
+                            dy="1.15em"
+                            className="text-[8px] md:text-[10px]"
+                          >
+                            {bar.day}
+                          </tspan>
+                        </>
+                      ) : (
+                        bar.name
+                      )}
                     </text>
                   );
                 }}
               />
-              <Legend
-                verticalAlign="top"
-                content={() => (
-                  <div className="flex justify-center gap-4 text-sm mb-2">
-                    <div className="flex items-center gap-2 text-warning">
-                      <div className="size-2 bg-(--chart-warning)" />
-                      <span>{t('Left to collect')}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-success">
-                      <div className="size-2 bg-(--chart-success)" />
-                      <span>{t('Rent collected')}</span>
-                    </div>
-                  </div>
-                )}
-              />
-              {/* striped lanes: shade every other month, edge to edge
-                  of the chart so they ignore the axis padding */}
               {data
                 ?.filter((_, index) => index % 2 === 0)
-                .map(({ name }) => (
+                .map(({ period }) => (
                   <ReferenceArea
-                    key={name}
-                    y1={name}
-                    y2={name}
+                    key={period}
+                    y1={period}
+                    y2={period}
                     shape={({ y, height }) => (
                       <rect
                         x={0}
@@ -252,7 +367,6 @@ function revenuesBreakdownCard() {
                 ))}
               <Bar
                 dataKey="notPaid"
-                fill="var(--chart-warning)"
                 stackId="stack"
                 radius={[0, 6, 6, 0]}
                 barSize={barSize}
@@ -260,6 +374,13 @@ function revenuesBreakdownCard() {
                 strokeWidth={1}
                 onClick={handleClick('notPaid')}
               >
+                {data?.map(({ period, past }) => (
+                  <Cell
+                    key={period}
+                    fill={past ? 'var(--chart-warning)' : 'var(--foreground)'}
+                    fillOpacity={past ? 1 : 0.2}
+                  />
+                ))}
                 <LabelList
                   content={renderAmountLabel({
                     side: 'notPaid',
@@ -289,9 +410,39 @@ function revenuesBreakdownCard() {
               <ReferenceLine x={0} stroke="var(--border)" />
             </BarChart>
           </ChartContainer>
-        )
-      }
-      className="min-w-0"
+        );
+        return (
+          <div className="flex flex-col gap-2">
+            <div className="flex justify-center gap-4 text-sm">
+              <div className="flex items-center gap-2">
+                <div className="size-2 bg-foreground/20" />
+                <span>{t('Left to collect')}</span>
+              </div>
+              {data?.some(({ past, notPaid }) => past && notPaid) ? (
+                <div className="flex items-center gap-2">
+                  <div className="size-2 bg-(--chart-warning)" />
+                  <span>{t('Late rent')}</span>
+                </div>
+              ) : null}
+              <div className="flex items-center gap-2">
+                <div className="size-2 bg-(--chart-success)" />
+                <span>{t('Rent collected')}</span>
+              </div>
+            </div>
+            {shownUnit === 'weeks' ? (
+              <div ref={scrollRef} className="max-h-96 overflow-y-auto">
+                {chart}
+              </div>
+            ) : (
+              chart
+            )}
+          </div>
+        );
+      }}
+      className={cn(
+        'min-w-0',
+        isPlaceholderData && 'pointer-events-none opacity-60'
+      )}
       contentClassName="px-2 md:px-6"
     />
   );

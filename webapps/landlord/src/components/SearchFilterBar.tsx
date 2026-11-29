@@ -9,11 +9,12 @@ import {
 import { Input } from '@microrealestate/commonui/components/ui/input';
 import {
   bucketBounds,
-  PeriodRangePicker
+  PeriodRangePicker,
+  type PeriodUnitOption
 } from '@microrealestate/commonui/components/ui/PeriodRangePicker';
 import { Separator } from '@microrealestate/commonui/components/ui/separator';
 import { cn } from '@microrealestate/commonui/utils';
-import type { LeaseTimeRange } from '@microrealestate/shared';
+import type { RentFrequency } from '@microrealestate/shared';
 import moment, { type Moment } from 'moment';
 import { type ReadonlyURLSearchParams, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -52,9 +53,10 @@ export type PeriodFilter = {
   id: string;
   type: 'period';
   label?: ReactNode;
-  timeRange: LeaseTimeRange;
+  timeRange: RentFrequency;
   defaultPeriod?: Moment | null;
   clearable?: boolean;
+  units?: PeriodUnitOption[];
 };
 
 export type SearchFilter = SelectFilter | PeriodFilter;
@@ -96,15 +98,13 @@ type FilterBarProps = {
   values: FilterValue[];
   selectedIds?: string[];
   onChange: (selectedValues: FilterValue[]) => void;
-  dataCy?: string;
 };
 
 function FilterBar({
   label,
   values,
   selectedIds = [],
-  onChange,
-  dataCy
+  onChange
 }: FilterBarProps) {
   const visibleValues = useMemo(
     () =>
@@ -117,15 +117,10 @@ function FilterBar({
   const hiddenFiltersCount = selectedIds.length - MAX_VISIBLE_FILTER_VALUES;
 
   return (
-    <ToggleMenu
-      options={values}
-      selectedIds={selectedIds}
-      onChange={onChange}
-      dataCy={dataCy}
-    >
+    <ToggleMenu options={values} selectedIds={selectedIds} onChange={onChange}>
       <Button
         variant="secondary"
-        className="flex rounded-md border-dotted border-2 p-2 w-fit font-medium text-sm"
+        className="flex rounded-md border-dotted border-2 p-2 w-fit font-medium text-sm data-[state=open]:bg-accent data-[state=open]:text-accent-foreground"
       >
         <div className={'flex items-center gap-1'}>
           {!selectedIds.length ? (
@@ -163,18 +158,29 @@ function MobileFiltersDrawer({
   initialSelectedIds: SelectedIds;
   initialPeriod: Period;
   periodFilter: PeriodFilter | null;
-  onApply: (selectedIds: SelectedIds, period: Period) => void;
+  onApply: (
+    selectedIds: SelectedIds,
+    period: Period,
+    unit?: RentFrequency
+  ) => void;
 }) {
   const t = useTranslations('common');
   const [draftIds, setDraftIds] = useState(initialSelectedIds);
   const [draftPeriod, setDraftPeriod] = useState(initialPeriod);
+  const [draftUnit, setDraftUnit] = useState(periodFilter?.timeRange);
 
   useEffect(() => {
     if (open) {
       setDraftIds(initialSelectedIds);
       setDraftPeriod(initialPeriod);
+      setDraftUnit(periodFilter?.timeRange);
     }
-  }, [open, initialSelectedIds, initialPeriod]);
+  }, [open, initialSelectedIds, initialPeriod, periodFilter?.timeRange]);
+
+  const handleUnitChange = (unit: RentFrequency, range: Period) => {
+    setDraftUnit(unit);
+    setDraftPeriod(range);
+  };
 
   const toggle = (filterId: string, valueId: string) => {
     setDraftIds((prev) => {
@@ -195,6 +201,7 @@ function MobileFiltersDrawer({
   const handleClear = () => {
     setDraftIds({});
     if (periodFilter) {
+      setDraftUnit(periodFilter.timeRange);
       if (periodFilter.clearable === false) {
         setDraftPeriod(
           bucketBounds(
@@ -208,7 +215,11 @@ function MobileFiltersDrawer({
     }
   };
   const handleApply = () => {
-    onApply(draftIds, draftPeriod);
+    onApply(
+      draftIds,
+      draftPeriod,
+      draftUnit !== periodFilter?.timeRange ? draftUnit : undefined
+    );
     onOpenChange(false);
   };
 
@@ -220,20 +231,22 @@ function MobileFiltersDrawer({
         </DrawerHeader>
         <div className="px-4 pb-2 overflow-y-auto space-y-5">
           {periodFilter ? (
-            <div data-cy="mobileFilter-period">
+            <div>
               <h3 className="text-sm font-semibold text-muted-foreground mb-2">
                 {periodFilter.label ?? t('Period')}
               </h3>
               <PeriodRangePicker
-                timeRange={periodFilter.timeRange}
+                timeRange={draftUnit ?? periodFilter.timeRange}
                 from={draftPeriod?.from ?? null}
                 onChange={setDraftPeriod}
                 clearable={periodFilter.clearable ?? true}
+                units={periodFilter.units}
+                onUnitChange={handleUnitChange}
               />
             </div>
           ) : null}
           {filters.map(({ id, label, values }) => (
-            <div key={id} data-cy={`mobileFilter-${id}`}>
+            <div key={id}>
               <h3 className="text-sm font-semibold text-muted-foreground mb-2">
                 {label}
               </h3>
@@ -245,7 +258,7 @@ function MobileFiltersDrawer({
                     <li key={value.id}>
                       <label
                         htmlFor={optionId}
-                        className="flex items-center gap-3 w-full py-3 px-2 rounded-md hover:bg-primary/10 cursor-pointer"
+                        className="flex items-center gap-3 w-full py-3 px-2 rounded-md hover:bg-accent hover:text-accent-foreground cursor-pointer"
                       >
                         <Checkbox
                           id={optionId}
@@ -358,9 +371,14 @@ export default function SearchFilterBar({
       inputSelectedIds: SelectedIds,
       inputSearchText: string,
       inputPeriod: Period,
-      resetPage = false
+      resetPage = false,
+      inputUnit?: RentFrequency
     ) => {
       const params = new URLSearchParams(searchParams.toString());
+
+      if (inputUnit) {
+        params.set('unit', inputUnit);
+      }
 
       if (resetPage) {
         params.delete('page');
@@ -433,11 +451,16 @@ export default function SearchFilterBar({
   }, [debouncedEmit, stableEmit, selectedFilterIds, period]);
 
   const commit = useCallback(
-    (nextIds: SelectedIds, nextText: string, nextPeriod: Period) => {
+    (
+      nextIds: SelectedIds,
+      nextText: string,
+      nextPeriod: Period,
+      nextUnit?: RentFrequency
+    ) => {
       debouncedEmit.flush();
       setSelectedFilterIds(nextIds);
       setPeriod(nextPeriod);
-      updateBrowserUrl(nextIds, nextText, nextPeriod, true);
+      updateBrowserUrl(nextIds, nextText, nextPeriod, true, nextUnit);
       onSearch(buildEmitIds(nextIds, nextPeriod), nextText);
     },
     [updateBrowserUrl, onSearch, buildEmitIds, debouncedEmit]
@@ -462,9 +485,15 @@ export default function SearchFilterBar({
     [commit, searchText, selectedFilterIds]
   );
 
+  const handleUnitChange = useCallback(
+    (nextUnit: RentFrequency, nextPeriod: Period) =>
+      commit(selectedFilterIds, searchText, nextPeriod, nextUnit),
+    [commit, searchText, selectedFilterIds]
+  );
+
   const handleApplyMobile = useCallback(
-    (nextIds: SelectedIds, nextPeriod: Period) =>
-      commit(nextIds, searchText, nextPeriod),
+    (nextIds: SelectedIds, nextPeriod: Period, nextUnit?: RentFrequency) =>
+      commit(nextIds, searchText, nextPeriod, nextUnit),
     [commit, searchText]
   );
 
@@ -503,8 +532,10 @@ export default function SearchFilterBar({
   const hasExtras = selectFilters.length > 0 || !!periodFilter;
 
   return (
-    <div className={cn('flex flex-row items-center gap-2', className)}>
-      <div className="relative flex-1 md:flex-none md:w-96">
+    <div
+      className={cn('flex flex-row flex-wrap items-center gap-2', className)}
+    >
+      <div className="relative min-w-48 flex-1 md:max-w-96">
         <LuSearch
           className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
           aria-hidden="true"
@@ -518,7 +549,6 @@ export default function SearchFilterBar({
           aria-label={placeholder || t('Search')}
           onChange={handleTextChange}
           className="truncate pl-9 pr-10 [&::-webkit-search-cancel-button]:hidden"
-          data-cy="globalSearchField"
         />
         {searchText ? (
           <Button
@@ -528,21 +558,21 @@ export default function SearchFilterBar({
             onClick={handleClearText}
             className="absolute right-1 top-1/2 size-8 -translate-y-1/2 text-muted-foreground"
             aria-label={t('Clear search')}
-            data-cy="clearSearch"
           >
             <LuX className="size-4" />
           </Button>
         ) : null}
       </div>
       {hasExtras || canRemoveFilters ? (
-        <div className="hidden md:flex flex-row items-center gap-2">
+        <div className="hidden md:flex flex-row flex-wrap items-center gap-2">
           {periodFilter ? (
             <PeriodRangePicker
               timeRange={periodFilter.timeRange}
               from={period?.from ?? null}
               onChange={handlePeriodChange}
-              dataCy="periodPicker"
               clearable={periodFilter.clearable ?? true}
+              units={periodFilter.units}
+              onUnitChange={handleUnitChange}
             />
           ) : null}
           {selectFilters.map(({ id, label, values }) => (
@@ -552,7 +582,6 @@ export default function SearchFilterBar({
               values={values}
               selectedIds={selectedFilterIds[id]}
               onChange={handleFilterChange(id)}
-              dataCy={id}
             />
           ))}
           {canRemoveFilters ? (
@@ -560,7 +589,6 @@ export default function SearchFilterBar({
               variant="ghost"
               size="sm"
               onClick={handleClearAll}
-              data-cy="clearFilters"
               aria-label={t('Clear')}
             >
               <LuTrash className="size-4" />
@@ -573,7 +601,6 @@ export default function SearchFilterBar({
           variant="outline"
           onClick={() => setDrawerOpen(true)}
           className="gap-2 shrink-0 md:hidden"
-          data-cy="mobileFiltersButton"
           aria-label={t('Filters')}
         >
           <LuFilter className="size-4" />

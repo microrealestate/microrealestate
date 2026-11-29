@@ -59,6 +59,13 @@ export default function ({ locale, currency }) {
         return term.format('MMMM YYYY');
       }
 
+      if (timeRange === 'quarters') {
+        return i18n.__('Q{{quarter}} {{year}}', {
+          quarter: term.format('Q'),
+          year: term.format('YYYY')
+        });
+      }
+
       if (timeRange === 'years') {
         return term.format('YYYY');
       }

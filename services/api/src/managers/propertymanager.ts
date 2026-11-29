@@ -49,7 +49,6 @@ async function _toPropertiesData(
 
   const now = moment();
   return inputProperties.map((property) => {
-    // most recent lease first, tenants without an end date last
     const tenants = allTenants
       .filter(({ properties }) =>
         properties
@@ -91,27 +90,18 @@ export function compositionError(
   units: CompositionUnit[],
   unit: { _id?: string; type?: PropertyKind; parentId?: string }
 ): string | undefined {
-  // rules on the parent side: only when the property goes under another one
   if (unit.parentId) {
-    // a property cannot be its own parent
     if (unit.parentId === unit._id) {
       return 'a unit cannot contain itself';
     }
-    // the parent must exist in this organization (units holds only its
-    // properties)
     const unitsById = new Map(units.map((u) => [String(u._id), u]));
     const parent = unitsById.get(unit.parentId);
     if (!parent) {
       return 'parent unit not found';
     }
-    // the parent's kind must accept this kind, see PROPERTY_KIND_CHILDREN
     if (!canContain(parent.type, unit.type)) {
       return `${_kindLabel(parent.type)} cannot contain ${_kindLabel(unit.type)}`;
     }
-    // walk up from the parent: meeting this property means it would sit under
-    // its own sub-property.
-    // the kind matrix has no loop, so only data that already holds a cycle
-    // can reach this; `visited` keeps the walk finite on such data
     if (unit._id) {
       const visited = new Set<string>();
       let ancestor: CompositionUnit | undefined = parent;
@@ -125,9 +115,6 @@ export function compositionError(
     }
   }
 
-  // rules on the children side: after a kind change, each current sub-property
-  // must still be accepted by the new kind. A property not created yet has no
-  // children.
   if (unit._id) {
     const child = units.find(
       (u) => u.parentId === unit._id && !canContain(unit.type, u.type)
@@ -200,9 +187,6 @@ function _normalizeDetails(
   }
 }
 
-////////////////////////////////////////////////////////////////////////////////
-// Exported functions
-////////////////////////////////////////////////////////////////////////////////
 export const add: Middlewares.AsyncRequestHandler<
   API.Landlord.Property.PostAddProperty.RequestParams,
   API.Landlord.Property.PostAddProperty.ResponseBody,
@@ -266,8 +250,6 @@ export const update: Middlewares.AsyncRequestHandler<
   const currentUnit = units.find(({ _id }) => _id === propertyId);
   if (!currentUnit) throw new ServiceError('property not found', 404);
 
-  // parentId: absent keeps the current parent, null or '' unlinks. A parent
-  // deleted without unlinking its sub-units is dropped rather than rejected.
   const keptParentId = units.some(({ _id }) => _id === currentUnit.parentId)
     ? currentUnit.parentId
     : undefined;
@@ -307,8 +289,6 @@ export const remove: Middlewares.AsyncRequestHandler<
 
   const ids = req.params.ids.split(',');
 
-  // the sub-units of a deleted unit become standalone; unlinking first keeps
-  // the data consistent if the delete fails
   await Collections.Property.updateMany(
     { realmId: realm._id, parentId: { $in: ids } },
     { $unset: { parentId: 1 } }
@@ -318,7 +298,7 @@ export const remove: Middlewares.AsyncRequestHandler<
     realmId: realm._id
   });
 
-  res.sendStatus(200); // better to return 204
+  res.sendStatus(200);
 };
 
 export const attach: Middlewares.AsyncRequestHandler<

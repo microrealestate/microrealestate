@@ -33,14 +33,11 @@ export function SelectField({
   const [field] = useField(props);
   const { isSubmitting } = useFormikContext();
 
-  // ----------------------------------------------------------
-  // used to fix rerender issue when there are a lot of options
   const [_open, _setOpen] = useState(false);
   const selectedOption = useMemo(
     () => values.find((option) => option.value === field.value),
     [field.value, values]
   );
-  // ----------------------------------------------------------
 
   const overridenField = useMemo(
     () => ({
@@ -74,7 +71,7 @@ export function SelectField({
         {...overridenField}
         onOpenChange={_setOpen}
       >
-        <SelectTrigger className="w-full data-[size=default]:h-10 bg-background dark:bg-background dark:hover:bg-background text-base md:text-sm shadow-none ring-offset-background focus-visible:border-input focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+        <SelectTrigger className="w-full data-[size=default]:h-10 bg-card dark:bg-background dark:hover:bg-background text-base md:text-sm shadow-none ring-offset-background focus-visible:border-input focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -82,10 +79,7 @@ export function SelectField({
             values.map(
               ({ id, value, label, renderIcon, disabled: disabledMenu }) => (
                 <SelectItem key={id} value={value} disabled={disabledMenu}>
-                  <div
-                    className="flex items-center gap-2"
-                    data-cy={`${props.name}-${value}-option`}
-                  >
+                  <div className="flex items-center gap-2">
                     {renderIcon ? renderIcon() : null}
                     <span>{label}</span>
                   </div>

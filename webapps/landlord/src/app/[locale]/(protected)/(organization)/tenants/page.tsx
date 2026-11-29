@@ -1,5 +1,6 @@
 'use client';
 
+import EmptyIllustration from '@microrealestate/commonui/components/illustrations/EmptyIllustration';
 import { toast } from '@microrealestate/commonui/components/ui/sonner';
 import type { API } from '@microrealestate/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -48,12 +49,10 @@ function _filterData(
 
     filteredItems = filteredItems.filter(
       ({ isCompany, name, manager, contacts, properties }) => {
-        // Search match name
         let found =
           name.replace(regExp, '').toLowerCase().indexOf(cleanedSearchText) !==
           -1;
 
-        // Search match manager
         if (!found && isCompany) {
           found =
             (manager ?? '')
@@ -62,7 +61,6 @@ function _filterData(
               .indexOf(cleanedSearchText) !== -1;
         }
 
-        // Search match contact
         if (!found) {
           found = !!contacts
             ?.map(({ name: contact = '', email = '', phone1: phone = '' }) => ({
@@ -78,7 +76,6 @@ function _filterData(
             ).length;
         }
 
-        // Search match property name
         if (!found) {
           found = !!properties?.filter(
             ({ property: { name } }) =>
@@ -184,7 +181,6 @@ function Tenants() {
       title={t('Tenants')}
       actions={actions}
       loading={isLoading}
-      dataCy="tenantsPage"
       toolbar={
         <SearchFilterBar
           placeholder={t('Search by tenant, contact or property')}
@@ -194,9 +190,21 @@ function Tenants() {
         />
       }
     >
-      <PaginatedList items={filteredTenants}>
-        {(pageTenants) => <TenantList tenants={pageTenants} />}
-      </PaginatedList>
+      {!data?.length ? (
+        <EmptyIllustration
+          label={t('No tenants found')}
+          hint={t('Add a tenant to rent out one of your properties.')}
+        />
+      ) : !filteredTenants.length ? (
+        <EmptyIllustration
+          label={t('No tenant matches your search')}
+          hint={t('Change the search text or the filters.')}
+        />
+      ) : (
+        <PaginatedList items={filteredTenants}>
+          {(pageTenants) => <TenantList tenants={pageTenants} />}
+        </PaginatedList>
+      )}
       <NewTenantDialog
         open={openNewTenantDialog}
         setOpen={setOpenNewTenantDialog}

@@ -14,8 +14,6 @@ import { LuPanelLeftClose } from 'react-icons/lu';
 import { RiAddLine, RiBracesLine } from 'react-icons/ri';
 import ResponsiveDialog from '../ResponsiveDialog';
 
-// `TemplateNode.js` registers this command but is still JavaScript, so it
-// carries no types. Declare them here until that file is migrated.
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
     template: {
@@ -86,8 +84,7 @@ export function FieldMenuStrip({ onOpen }: { onOpen: () => void }) {
         onClick={onOpen}
         aria-label={t('Computed fields')}
         aria-expanded={false}
-        data-cy="fieldMenuStrip"
-        className="hidden w-10 shrink-0 flex-col items-center gap-3 border-e bg-card py-3 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:flex"
+        className="hidden w-10 shrink-0 flex-col items-center gap-3 border-e bg-card py-3 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:flex"
       >
         <RiBracesLine className="size-4" />
         <span className="text-sm [writing-mode:vertical-rl]">
@@ -99,7 +96,7 @@ export function FieldMenuStrip({ onOpen }: { onOpen: () => void }) {
         onClick={onOpen}
         aria-label={t('Computed fields')}
         aria-expanded={false}
-        className="absolute bottom-4 start-4 z-30 rounded-full shadow-lg lg:hidden"
+        className="absolute bottom-4 inset-s-4 z-30 rounded-full shadow-lg lg:hidden"
       >
         <RiBracesLine className="size-4" />
       </Button>
@@ -182,7 +179,6 @@ function FieldMenuBody({
                 key={group}
                 value={group}
                 className="last:border-0"
-                data-cy={`fieldGroup-${group}`}
               >
                 <AccordionTrigger className="py-3 text-sm hover:no-underline">
                   <span className="flex items-baseline gap-2">
@@ -204,7 +200,7 @@ function FieldMenuBody({
                       <span className="truncate">{fieldLabel(t, field)}</span>
                       <RiAddLine
                         aria-hidden
-                        className="h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                        className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
                       />
                     </Button>
                   ))}
@@ -228,7 +224,7 @@ export default function FieldMenu({
 }: FieldMenuBodyProps & { onClose: () => void }) {
   const t = useTranslations('common');
   return (
-    <aside className="absolute inset-y-0 start-0 z-40 flex w-full max-w-96 flex-col border-e bg-card shadow-xl lg:static lg:z-auto lg:w-96 lg:max-w-none lg:shadow-none">
+    <aside className="absolute inset-y-0 inset-s-0 z-40 flex w-full max-w-96 flex-col border-e bg-card shadow-xl lg:static lg:z-auto lg:w-96 lg:max-w-none lg:shadow-none">
       <div className="flex items-center gap-2 border-b p-3">
         <RiBracesLine className="size-4 shrink-0 text-muted-foreground" />
         <h2 className="flex-1 truncate text-sm font-medium">
@@ -237,10 +233,9 @@ export default function FieldMenu({
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 shrink-0"
+          className="size-8 shrink-0"
           aria-label={t('Close')}
           onClick={onClose}
-          data-cy="fieldMenuClose"
         >
           <LuPanelLeftClose className="size-4 rtl:-scale-x-100" />
         </Button>

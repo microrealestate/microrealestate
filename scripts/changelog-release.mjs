@@ -48,8 +48,6 @@ if (!entries.length) {
 
 let resolved = entries.find((entry) => entry.version === version.version);
 
-// A commit prepared as a release candidate may be promoted to the matching
-// stable version. One candidate never borrows another candidate's entry.
 if (!resolved && version.prerelease === null) {
   resolved = highest(
     entries.filter(
@@ -67,9 +65,6 @@ if (!resolved) {
   process.exit(1);
 }
 
-// Entries accumulate in the repository, so existing is not enough: the entry
-// must be the newest one at this commit, or an old version could be promoted
-// against a much later commit.
 const newest = highest(entries);
 if (compareVersions(resolved, newest) !== 0) {
   console.error(

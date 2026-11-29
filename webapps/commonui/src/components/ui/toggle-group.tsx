@@ -46,6 +46,7 @@ const ToggleGroupItem = React.forwardRef<
           variant: context.variant || variant,
           size: context.size || size
         }),
+        'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=off]:hover:bg-accent data-[state=off]:hover:text-accent-foreground',
         className
       )}
       {...props}

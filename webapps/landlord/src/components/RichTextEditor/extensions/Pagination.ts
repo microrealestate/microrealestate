@@ -12,11 +12,6 @@ import {
   signature
 } from './pagebreaks';
 
-/**
- * Measuring depends on the layout that the previous pass produced, so a pass can
- * in principle disagree with the one before it. Convergence happens on the
- * second pass in practice; this only stops a pathological document from looping.
- */
 const MAX_PASSES = 4;
 
 const paginationPluginKey = new PluginKey<DecorationSet>('pagination');
@@ -77,14 +72,10 @@ class PaginationView {
     this.view = view;
 
     if (typeof ResizeObserver !== 'undefined') {
-      // Catches page format, orientation and margin changes as well as content
-      // growing a line. Deliberately does not reset the pass counter: our own
-      // spacers resize the element too.
       this.observer = new ResizeObserver(() => this.schedule());
       this.observer.observe(view.dom);
     }
 
-    // Measuring before the web fonts land puts every break in the wrong place.
     document.fonts?.ready.then(() => {
       this.passes = 0;
       this.schedule();
@@ -142,11 +133,7 @@ class PaginationView {
       return;
     }
 
-    // The applied set is read back from the plugin, not from a local copy: its
-    // positions have been mapped through every edit since, so they match the
-    // spacers actually present in the DOM being measured.
     const applied = this.appliedBreakPoints();
-    // rects are visual px under the fit-to-screen transform; convert to layout px first
     const domRect = dom.getBoundingClientRect();
     const frame = dom.closest('.page-frame');
     const scale = scaleFromTransform(

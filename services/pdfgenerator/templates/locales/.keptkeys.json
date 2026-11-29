@@ -1,0 +1,22 @@
+[
+  "Bank transfer",
+  "Card",
+  "Cash",
+  "Cheque",
+  "Direct debit",
+  "Other",
+  "Every day",
+  "Every {{weekday}}",
+  "Day {{day}} of each month",
+  "The last day of each month",
+  "Day {{day}} of the first month of each quarter",
+  "The last day of the first month of each quarter",
+  "Day {{day}} of the second month of each quarter",
+  "The last day of the second month of each quarter",
+  "Day {{day}} of the third month of each quarter",
+  "The last day of the third month of each quarter",
+  "Day {{day}} of the month each lease year starts",
+  "The last day of the month each lease year starts",
+  "Day {{day}} of {{month}} each year",
+  "The last day of {{month}} each year"
+]

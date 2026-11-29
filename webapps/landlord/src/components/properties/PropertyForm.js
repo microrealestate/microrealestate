@@ -107,7 +107,6 @@ const PropertyForm = observer(({ onSubmit }) => {
               <SwitchField
                 name="availableForRent"
                 label={t('Offered for rent')}
-                dataCy="availableForRent"
               />
               {values.availableForRent ? (
                 <NumberField

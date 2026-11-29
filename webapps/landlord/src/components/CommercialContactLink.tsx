@@ -4,17 +4,14 @@ import { LuMail } from 'react-icons/lu';
 
 export default function CommercialContactLink({
   className,
-  label,
-  dataCy = 'commercialContactLink'
+  label
 }: {
   className?: string;
   label: string;
-  dataCy?: string;
 }) {
   return (
     <a
       href={COMMERCIAL_CONTACT_URL}
-      data-cy={dataCy}
       className={cn(
         'group flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
         className

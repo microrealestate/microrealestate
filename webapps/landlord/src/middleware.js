@@ -199,8 +199,6 @@ function redirectSetupOrganization(session, request) {
   return null;
 }
 
-// /setupdomain is a one-off step the organization form pushes to. Nothing
-// enforces it — leaving never brings the user back — so it is let through as is.
 function allowSetupDomain(session, request) {
   const pathname = getPathname(request.nextUrl.pathname);
   if (pathname.endsWith('/setupdomain')) {
@@ -235,7 +233,6 @@ function getRequestLocale(session, request) {
     if (session?.account?.organization?.locale) {
       return session.account.organization.locale;
     }
-    // Extract locale from URL path (first segment after basePath)
     const pathname = getPathname(request.nextUrl.pathname);
     const segments = pathname.split('/').filter(Boolean);
     if (segments.length > 0 && routing.locales.includes(segments[0])) {
@@ -293,7 +290,6 @@ function encodeNextURL(session, request, ...segments) {
       aUrl.push(encodeURIComponent(segment));
     });
   } else {
-    // When no segments, redirect to locale root
     const locale = getRequestLocale(session, request);
     aUrl.push(encodeURIComponent(locale));
   }

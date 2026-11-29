@@ -1,5 +1,6 @@
 'use client';
 
+import EmptyIllustration from '@microrealestate/commonui/components/illustrations/EmptyIllustration';
 import { Badge } from '@microrealestate/commonui/components/ui/badge';
 import { Button } from '@microrealestate/commonui/components/ui/button';
 import { Card } from '@microrealestate/commonui/components/ui/card';
@@ -13,21 +14,18 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { LuCirclePlus } from 'react-icons/lu';
-import { EmptyIllustration } from '@/components/Illustrations';
 import NewLeaseDialog from '@/components/organization/lease/NewLeaseDialog';
 import Page from '@/components/Page';
 import { useStore } from '@/providers/StoreProvider';
 import { fetchLeases, QueryKeys, updateLease } from '@/utils/restcalls';
 
-type LeaseData = API.Landlord.Lease.LeaseData;
-
-function LeaseDuration({ lease }: { lease: LeaseData }) {
+function LeaseDuration({ lease }: { lease: API.Landlord.Lease.LeaseData }) {
   const t = useTranslations('common');
   const count = lease.numberOfTerms;
   if (!count) {
     return null;
   }
-  switch (lease.timeRange) {
+  switch (lease.rentFrequency) {
     case 'days':
       return <>{t('{count, plural, one {# day} other {# days}}', { count })}</>;
     case 'weeks':
@@ -37,6 +35,12 @@ function LeaseDuration({ lease }: { lease: LeaseData }) {
     case 'months':
       return (
         <>{t('{count, plural, one {# month} other {# months}}', { count })}</>
+      );
+    case 'quarters':
+      return (
+        <>
+          {t('{count, plural, one {# quarter} other {# quarters}}', { count })}
+        </>
       );
     case 'years':
       return (
@@ -53,19 +57,21 @@ function LeasesSettings() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [openNewLeaseDialog, setOpenNewLeaseDialog] = useState(false);
-  const leasesQuery = useQuery<LeaseData[]>({
+  const leasesQuery = useQuery<API.Landlord.Lease.LeaseData[]>({
     queryKey: [QueryKeys.LEASES],
     queryFn: () => fetchLeases(store)
   });
   const leaseMutation = useMutation({
     mutationFn: updateLease,
-    onMutate: async ({ lease }: { lease: LeaseData }) => {
+    onMutate: async ({ lease }: { lease: API.Landlord.Lease.LeaseData }) => {
       await queryClient.cancelQueries({ queryKey: [QueryKeys.LEASES] });
-      const previous = queryClient.getQueryData<LeaseData[]>([
-        QueryKeys.LEASES
-      ]);
-      queryClient.setQueryData<LeaseData[]>([QueryKeys.LEASES], (leases) =>
-        leases?.map((item) => (item._id === lease._id ? lease : item))
+      const previous = queryClient.getQueryData<API.Landlord.Lease.LeaseData[]>(
+        [QueryKeys.LEASES]
+      );
+      queryClient.setQueryData<API.Landlord.Lease.LeaseData[]>(
+        [QueryKeys.LEASES],
+        (leases) =>
+          leases?.map((item) => (item._id === lease._id ? lease : item))
       );
       return { previous };
     },
@@ -89,14 +95,14 @@ function LeasesSettings() {
   }, []);
 
   const openLease = useCallback(
-    (lease: LeaseData) => {
+    (lease: API.Landlord.Lease.LeaseData) => {
       router.push(`/settings/contracts/${lease._id}`);
     },
     [router]
   );
 
   const handleLeaseChange = useCallback(
-    (active: boolean, lease: LeaseData) => {
+    (active: boolean, lease: API.Landlord.Lease.LeaseData) => {
       leaseMutation.mutate({ store, lease: { ...lease, active } });
     },
     [leaseMutation, store]
@@ -117,16 +123,12 @@ function LeasesSettings() {
           onClick: handleNewLeaseDialog
         }
       ]}
-      dataCy="contractsPage"
     >
       {leasesQuery.isSuccess && leases.length === 0 ? (
-        <div className="flex flex-col items-center gap-4">
-          <EmptyIllustration label={t('No contracts yet')} />
-          <Button onClick={handleNewLeaseDialog} className="gap-2">
-            <LuCirclePlus className="size-4" />
-            {t('New contract')}
-          </Button>
-        </div>
+        <EmptyIllustration
+          label={t('No contracts yet')}
+          hint={t('Add a contract to choose it when you create a lease.')}
+        />
       ) : (
         <div className="flex flex-col gap-4">
           {leases.map((lease) => {
@@ -136,10 +138,9 @@ function LeasesSettings() {
                 key={lease._id}
                 onClick={() => openLease(lease)}
                 className={cn(
-                  'p-4 cursor-pointer transition-colors hover:bg-accent/50',
+                  'p-4 cursor-pointer transition-colors hover:bg-accent hover:text-accent-foreground',
                   !lease.active && 'text-muted-foreground bg-secondary'
                 )}
-                data-cy="contractCard"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
@@ -152,7 +153,6 @@ function LeasesSettings() {
                       'text-xl text-left text-wrap font-semibold p-0 h-auto',
                       !lease.active && 'text-muted-foreground'
                     )}
-                    data-cy="openResourceButton"
                   >
                     {lease.name}
                   </Button>
@@ -192,7 +192,6 @@ function LeasesSettings() {
                     onCheckedChange={(checked) =>
                       handleLeaseChange(checked, lease)
                     }
-                    data-cy="contractActiveSwitch"
                   />
                 </div>
               </Card>

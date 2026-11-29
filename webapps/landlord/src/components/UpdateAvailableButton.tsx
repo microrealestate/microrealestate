@@ -12,7 +12,6 @@ import { LuCircleFadingArrowUp } from 'react-icons/lu';
 import useNewReleases from '@/hooks/useNewReleases';
 import sanitizeReleaseNotes from '@/utils/sanitizeReleaseNotes';
 
-// markdown output, plus GitHub's alert markup (`> [!WARNING]`)
 const notesClassName = [
   'space-y-3 text-sm leading-relaxed',
   '[&_a]:font-medium [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:text-primary',
@@ -25,7 +24,6 @@ const notesClassName = [
   '[&_.markdown-alert-warning]:border-warning [&_.markdown-alert-caution]:border-destructive [&_.markdown-alert-important]:border-primary'
 ].join(' ');
 
-// Shown only while a newer release exists; a click opens the notes
 export default function UpdateAvailableButton() {
   const t = useTranslations('common');
   const releases = useNewReleases();
@@ -59,7 +57,6 @@ export default function UpdateAvailableButton() {
         onClick={() => setOpen(true)}
         aria-label={label}
         title={label}
-        data-cy="updateAvailableButton"
       >
         <LuCircleFadingArrowUp className="size-4 transition-transform duration-300 ease-out motion-safe:group-hover:-translate-y-0.5" />
         <span className="sm:hidden">{t('New version')}</span>
@@ -69,18 +66,13 @@ export default function UpdateAvailableButton() {
         <DialogContent
           className="flex max-h-[85svh] flex-col gap-4"
           aria-describedby={undefined}
-          data-cy="updateAvailableDialog"
         >
           <DialogHeader>
             <DialogTitle className="text-xl">{label}</DialogTitle>
           </DialogHeader>
           <div className="-mx-6 min-h-0 flex-1 space-y-6 overflow-y-auto px-6">
             {notes.map((release) => (
-              <section
-                key={release.version}
-                className="space-y-2"
-                data-cy="releaseNotes"
-              >
+              <section key={release.version} className="space-y-2">
                 {notes.length > 1 ? (
                   <h3 className="text-sm font-semibold text-muted-foreground">
                     {t('Version {version}', { version: release.version })}
@@ -95,12 +87,7 @@ export default function UpdateAvailableButton() {
             ))}
           </div>
           <DialogFooter>
-            <Button
-              onClick={() => setOpen(false)}
-              data-cy="updateAvailableDialogClose"
-            >
-              {t('Close')}
-            </Button>
+            <Button onClick={() => setOpen(false)}>{t('Close')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

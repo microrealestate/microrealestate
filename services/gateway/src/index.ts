@@ -9,15 +9,13 @@ import {
   type ServiceType
 } from '@microrealestate/common';
 import axios from 'axios';
-import type { Application, Request, RequestHandler, Response } from 'express';
+import type { Application, Request, Response } from 'express';
 import type { RateLimitRequestHandler } from 'express-rate-limit';
 import rateLimit from 'express-rate-limit';
 import type { SlowDownRequestHandler } from 'express-slow-down';
 import slowDown from 'express-slow-down';
 import { createProxyMiddleware } from 'http-proxy-middleware';
 
-// Matches a path the way an Express mount does, for proxies that must forward
-// the full request path and so cannot be mounted (a mount strips its prefix)
 const underPath = (prefix: string) => (pathname: string) =>
   pathname === prefix || pathname.startsWith(`${prefix}/`);
 const LANDLORD_BASE_PATH = '/landlord';
@@ -26,7 +24,7 @@ const TENANT_BASE_PATH = '/tenant';
 const isNextDevAsset = (path: string) =>
   path.includes('/_next/') || path.includes('/__nextjs_');
 
-let generalLimiter: RateLimitRequestHandler | RequestHandler = rateLimit({
+const generalLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 5 * 60 * 1000,
   max: 600,
   standardHeaders: true,
@@ -39,7 +37,7 @@ let generalLimiter: RateLimitRequestHandler | RequestHandler = rateLimit({
   }
 });
 
-let authLimiter: RateLimitRequestHandler | RequestHandler = rateLimit({
+const authLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 10 * 60 * 1000,
   max: 10,
   standardHeaders: true,
@@ -55,8 +53,8 @@ let authLimiter: RateLimitRequestHandler | RequestHandler = rateLimit({
   }
 });
 
-let otpLimiter: RateLimitRequestHandler | RequestHandler = rateLimit({
-  windowMs: 5 * 60 * 1000, // 5 minutes
+const otpLimiter: RateLimitRequestHandler = rateLimit({
+  windowMs: 5 * 60 * 1000,
   max: 5,
   standardHeaders: true,
   legacyHeaders: false,
@@ -69,43 +67,39 @@ let otpLimiter: RateLimitRequestHandler | RequestHandler = rateLimit({
   }
 });
 
-let forgotPasswordLimiter: RateLimitRequestHandler | RequestHandler = rateLimit(
-  {
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 3,
-    standardHeaders: true,
-    legacyHeaders: false,
-    skip: (req) => !req.path?.includes('/landlord/forgotpassword'),
-    handler: (request: Request, response: Response) => {
-      logger.warn(`forgot password rate limit exceeded for ${request.ip}`);
-      response.sendStatus(429);
-    }
+const forgotPasswordLimiter: RateLimitRequestHandler = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 3,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => !req.path?.includes('/landlord/forgotpassword'),
+  handler: (request: Request, response: Response) => {
+    logger.warn(`forgot password rate limit exceeded for ${request.ip}`);
+    response.sendStatus(429);
   }
-);
+});
 
 const CONNECTION_TEST_PATHS = ['/test-smtp'];
 
-let connectionTestLimiter: RateLimitRequestHandler | RequestHandler = rateLimit(
-  {
-    windowMs: 10 * 60 * 1000,
-    max: 10,
-    standardHeaders: true,
-    legacyHeaders: false,
-    skip: (req) =>
-      !CONNECTION_TEST_PATHS.some((path) => req.path?.includes(path)),
-    handler: (request: Request, response: Response) => {
-      logger.warn(`connection test rate limit exceeded for ${request.ip}`);
-      response.sendStatus(429);
-    }
-  }
-);
-
-let authSpeedLimiter: SlowDownRequestHandler | RequestHandler = slowDown({
+const connectionTestLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 10 * 60 * 1000,
-  delayAfter: 2, // Allow 2 requests without delay
-  delayMs: (hits) => (hits - 2) * 2000, // Add 2 seconds delay per request after the limit
-  maxDelayMs: 10000, // Maximum delay of 10 seconds per request
-  skipSuccessfulRequests: true, // Reset delay if a request is successful
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) =>
+    !CONNECTION_TEST_PATHS.some((path) => req.path?.includes(path)),
+  handler: (request: Request, response: Response) => {
+    logger.warn(`connection test rate limit exceeded for ${request.ip}`);
+    response.sendStatus(429);
+  }
+});
+
+const authSpeedLimiter: SlowDownRequestHandler = slowDown({
+  windowMs: 10 * 60 * 1000,
+  delayAfter: 2,
+  delayMs: (hits) => (hits - 2) * 2000,
+  maxDelayMs: 10000,
+  skipSuccessfulRequests: true,
   skip: (req) =>
     req.path?.indexOf('/session') !== -1 ||
     req.path?.indexOf('/refreshtoken') !== -1 ||
@@ -117,23 +111,6 @@ Main();
 
 async function onStartUp(application: Application) {
   const config = Service.getInstance().envConfig.getValues();
-  if (process.env.NODE_ENV === 'ci') {
-    logger.info('rate limiting not applied: NODE_ENV is ci');
-    const passThrough: RequestHandler = (
-      _req: Request,
-      _res: Response,
-      next
-    ) => {
-      next();
-    };
-    generalLimiter = passThrough;
-    authLimiter = passThrough;
-    otpLimiter = passThrough;
-    forgotPasswordLimiter = passThrough;
-    connectionTestLimiter = passThrough;
-    authSpeedLimiter = passThrough;
-  }
-
   application.set('trust proxy', config.TRUST_PROXY);
   application.use(generalLimiter);
   if (config.PRODUCTION) {
@@ -186,9 +163,6 @@ async function Main() {
   }
 }
 
-// The frontends' middleware hands the session to Server Components in the
-// x-session request header. A client must never be able to set it: a path
-// that skips the middleware would otherwise render with a forged session.
 function stripInternalHeaders(proxyReq: ClientRequest) {
   proxyReq.removeHeader('x-session');
 }
@@ -265,7 +239,6 @@ function exposeServices(application: Application) {
     })
   );
 
-  // Do not expose reset api on Prod
   if (!config.PRODUCTION && config.RESETSERVICE_URL) {
     application.use(
       createProxyMiddleware({

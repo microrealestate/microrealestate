@@ -1,11 +1,6 @@
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 const FORMATTED_DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
-/**
- * Axios transformResponse that converts ISO 8601 date strings to Date objects.
- * Use as: `axios.defaults.transformResponse = [transformResponseDates]`
- * or in `axios.create({ transformResponse: [transformResponseDates] })`
- */
 export function transformResponseDates(data: unknown): unknown {
   if (typeof data !== 'string') {
     return data;
@@ -43,11 +38,6 @@ function formatDateLike(value: Date | { toDate(): Date }): string {
   return `${y}-${m}-${d}T${h}:${min}`;
 }
 
-/**
- * Recursively walks an object and converts Date (and moment-like) values
- * to `YYYY-MM-DDTHH:mm` strings before they hit the wire.
- * Useful as an Axios request interceptor: attach to `config.data`.
- */
 export function transformRequestDates(data: unknown): unknown {
   if (isDateLike(data)) {
     return formatDateLike(data);

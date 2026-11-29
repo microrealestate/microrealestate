@@ -25,16 +25,12 @@ export function Tile({ unit, units }: { unit: Unit; units: Unit[] }) {
   const statusLabel = useStatusLabel();
   const included = childUnits(unit._id, units).length;
   const controlId = useId();
-  const { selecting, selected } = useMultiSelectionContext();
-  const ticked = selected.has(unit._id);
+  const { selecting } = useMultiSelectionContext();
+  const ticked = useIsSelected(unit._id);
   const className = cn(
-    'relative flex h-full min-h-[4.5rem] w-full flex-col gap-1 rounded-lg border p-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+    'relative flex size-full min-h-18 cursor-default flex-col gap-1 rounded-lg border p-3 text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
     STATUS_CLASSES[status ?? 'occupied'],
-    selecting
-      ? ticked
-        ? TICKED
-        : 'hover:bg-primary/10'
-      : 'transition-shadow hover:ring-2 hover:ring-primary/40'
+    ticked ? TICKED : 'hover:bg-accent hover:text-accent-foreground'
   );
   const body = (
     <>
@@ -84,20 +80,11 @@ export function Tile({ unit, units }: { unit: Unit; units: Unit[] }) {
   return (
     <li>
       {selecting ? (
-        <label
-          htmlFor={controlId}
-          title={unit.name}
-          className={cn(className, 'cursor-pointer')}
-        >
+        <label htmlFor={controlId} title={unit.name} className={className}>
           {body}
         </label>
       ) : (
-        <Link
-          href={href(unit)}
-          title={unit.name}
-          className={className}
-          data-cy="openPropertyLink"
-        >
+        <Link href={href(unit)} title={unit.name} className={className}>
           {body}
         </Link>
       )}

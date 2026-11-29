@@ -30,37 +30,32 @@ export default function useDashboardActions(): {
       icon: TbCashRegister,
       onClick: handlePayment,
       disabled: noOrganization,
-      primary: true,
-      dataCy: 'shortcutSettleRent'
+      primary: true
     },
     {
       id: 'addTenant',
       label: t('New tenant'),
       icon: LuCircleUser,
-      onClick: handleAddTenant,
-      dataCy: 'shortcutAddTenant'
+      onClick: handleAddTenant
     },
     {
       id: 'addProperty',
       label: t('New property'),
       icon: LuKeyRound,
-      onClick: handleAddProperty,
-      dataCy: 'shortcutAddProperty'
+      onClick: handleAddProperty
     },
     {
       id: 'terminateLease',
       label: t('Terminate a lease'),
       icon: LuCircleStop,
       onClick: handleTerminateLease,
-      disabled: noOrganization,
-      dataCy: 'shortcutTerminateLease'
+      disabled: noOrganization
     },
     {
       id: 'createContract',
       label: t('New contract'),
       icon: RiContractLine,
-      onClick: handleCreateContract,
-      dataCy: 'shortcutCreateContract'
+      onClick: handleCreateContract
     }
   ];
 

@@ -27,7 +27,6 @@ export interface EmailType<Realm = string> {
   sentTo: string[];
   status?: EmailStatus;
   error?: string;
-  /** Sortable date string YYYY-MM-DDTHH:mm. */
   sentDate?: string;
   emailId?: string;
 }

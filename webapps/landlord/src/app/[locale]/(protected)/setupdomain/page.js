@@ -17,11 +17,7 @@ function SetupDomain() {
   const hasSavedDomain = !!organization?.webServer?.domain;
 
   return (
-    <Page
-      className="md:w-xl space-y-4"
-      loading={isLoading}
-      dataCy="setupDomainPage"
-    >
+    <Page className="md:w-xl space-y-4" loading={isLoading}>
       <Welcome />
       <div className="text-center md:text-left text-lg">
         {t('Configure your domain or skip to continue with IP address')}
@@ -35,11 +31,11 @@ function SetupDomain() {
       </Card>
       <div className="text-center">
         {isDirty ? (
-          <Button variant="outline" disabled data-cy="skipDomain">
+          <Button variant="outline" disabled>
             {t('Skip this step')}
           </Button>
         ) : (
-          <Button variant="outline" asChild data-cy="skipDomain">
+          <Button variant="outline" asChild>
             <Link href="/">
               {hasSavedDomain ? t('Continue') : t('Skip this step')}
             </Link>

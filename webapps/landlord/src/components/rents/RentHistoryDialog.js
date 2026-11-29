@@ -46,13 +46,11 @@ function RentListItem({ rent, tenant, isSelected, onClick }) {
         isSelected ? 'border-primary border-2' : ''
       )}
       onClick={handleClick}
-      data-cy="rentCard"
-      data-cy-term={rent.term}
       data-is-selected={isSelected}
     >
       <CardHeader className="flex flex-row justify-between items-center">
         <div className="text-xl">
-          {getPeriod(t, rent.term, tenant.occupant.frequency)}
+          {getPeriod(t, rent.term, tenant.occupant.rentFrequency)}
         </div>
         <div>
           <Button variant="ghost" size="icon" onClick={handleClick}>
@@ -141,7 +139,9 @@ function RentHistory({ tenantId, selectedTerm }) {
         if (!selectedPayment) {
           const currentTerm =
             String(selectedTerm) ||
-            moment().startOf(tenant.occupant.frequency).format('YYYYMMDDHH');
+            moment()
+              .startOf(tenant.occupant.rentFrequency)
+              .format('YYYYMMDDHH');
 
           const currentRent = tenant.rents.find(
             ({ term }) => String(term) === currentTerm
@@ -160,7 +160,6 @@ function RentHistory({ tenantId, selectedTerm }) {
 
   useEffect(() => {
     if (loading) return;
-    // scroll to data-is-selected element
     const selectedElement = document.querySelector('[data-is-selected="true"]');
     selectedElement?.scrollIntoView({
       behavior: 'smooth',
@@ -191,19 +190,14 @@ function RentHistory({ tenantId, selectedTerm }) {
         <>
           <div className="text-xl font-semibold">{tenant.occupant.name}</div>
           {tenant.occupant.beginDate && tenant.occupant.endDate && (
-            <div
-              className="text-muted-foreground text-xs"
-              data-cy="contractDates"
-              data-cy-begin-date={tenant.occupant.beginDate}
-              data-cy-end-date={tenant.occupant.endDate}
-            >
+            <div className="text-muted-foreground text-xs">
               {t('Contract from {beginDate} to {endDate}', {
                 beginDate: moment(tenant.occupant.beginDate).format('L'),
                 endDate: moment(tenant.occupant.endDate).format('L')
               })}
             </div>
           )}
-          <div className="border rounded overflow-y-auto mt-8 px-4 bg-card">
+          <div className="border rounded-md overflow-y-auto mt-8 px-4 bg-card">
             <Accordion
               type="single"
               collapsible
@@ -215,8 +209,6 @@ function RentHistory({ tenantId, selectedTerm }) {
                   <AccordionItem
                     key={year}
                     value={year}
-                    data-cy="rentYearAccordion"
-                    data-cy-year={year}
                     className="last:border-0"
                   >
                     <AccordionTrigger className="text-lg">
@@ -251,12 +243,7 @@ export default function RentHistoryDialog({
 
   return (
     <Drawer open={open} dismissible={false}>
-      <DrawerContent
-        className="p-4"
-        fullScreen
-        hideHandle
-        data-cy="rentHistoryDialog"
-      >
+      <DrawerContent className="p-4" fullScreen hideHandle>
         <DrawerHeader className="flex flex-row justify-between p-0">
           <DrawerTitle className="sr-only">{t('Rent schedule')}</DrawerTitle>
           <span className="text-xl font-semibold">{t('Rent schedule')}</span>

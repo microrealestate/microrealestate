@@ -57,7 +57,6 @@ export function Shell({
   const isLeftBarVisible = showLeftAndHamburger && isXLorGreater;
   const isRightBarVisible = !!user;
 
-  // Find the most specific best-matching menu item based on current URL
   const findBestMatch = useCallback(
     (items: MenuItem[]): MenuItem | null => {
       let bestMatch: MenuItem | null = null;
@@ -68,10 +67,8 @@ export function Shell({
           Boolean
         ) as string[];
         for (const p of paths) {
-          // Strip dynamic route params (e.g. /rents/[yearMonth] -> /rents)
           const base = p.split('[')[0].replace(/\/$/, '');
 
-          // Safely check if the pathname includes the base folder (e.g. /rents/)
           if (base && `${pathname}/`.includes(`${base}/`)) {
             if (base.length > bestScore) {
               bestScore = base.length;

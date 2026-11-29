@@ -43,7 +43,6 @@ function _send(allowed: EmailName[]): SendHandler {
       realmId: String(req.realm?._id || ''),
       locale: req.realm?.locale || req.rawLocale.code,
       currency: req.realm?.currency || '',
-      // Forwarded: the attachment step calls pdfgenerator on the caller's behalf.
       authorization: req.headers.authorization || ''
     };
 
@@ -91,7 +90,7 @@ function _send(allowed: EmailName[]): SendHandler {
 export default function routes() {
   const { ACCESS_TOKEN_SECRET } = Service.getInstance().envConfig.getValues();
   const apiRouter = express.Router();
-  apiRouter.use(locale(['fr-FR', 'en', 'pt-BR', 'de-DE', 'es-CO'], 'en')); // used when organization is not set
+  apiRouter.use(locale(['fr-FR', 'en', 'pt-BR', 'de-DE', 'es-CO'], 'en'));
 
   const needInternalKey = Middlewares.needInternalKey(
     ACCESS_TOKEN_SECRET,

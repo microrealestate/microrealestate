@@ -77,12 +77,10 @@ export function needAccessToken(accessTokenSecret: string | undefined) {
     }
 
     let accessToken: string | undefined;
-    // landlord api sends accessToken in the authorization header
     if (request.headers.authorization) {
       accessToken = request.headers.authorization.split(' ')[1];
     }
 
-    // tenant api sends accessToken in the sessionToken cookie
     if (
       !request.headers.authorization &&
       request.cookies &&
@@ -169,14 +167,10 @@ export function checkOrganization() {
       return response.sendStatus(401);
     }
 
-    // tenants belong to no organization.
     if (request.user.type === 'tenant') {
       return next();
     }
 
-    // Only landlords reach here. Checked explicitly rather than assumed: mongoose
-    // strips undefined from queries, so a caller type that slipped through with no
-    // email would turn the $or below into `[{}, {}]` and match any realm.
     if (request.user.type !== 'landlord') {
       logger.error(
         'checkOrganization: Invalid request received: unknown caller type'
@@ -194,10 +188,6 @@ export function checkOrganization() {
       ? ({ ...realm, _id: String(realm._id) } as RealmInRequestType)
       : undefined;
 
-    // POST /realms creates the organization, so it necessarily runs before the
-    // caller belongs to one; GET /realms returns null when there is none.
-    // Matched exactly on purpose: PATCH /realms/:id must stay subject to the 404,
-    // since updating an organization requires one to exist.
     if (request.path === '/realms') {
       return next();
     }

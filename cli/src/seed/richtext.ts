@@ -18,7 +18,6 @@ function escapeHtml(text: string) {
 
 function chunkToNode(chunk: Chunk): TipTapNode | null {
   if (typeof chunk === 'string') {
-    // tiptap rejects empty text nodes
     return chunk ? { type: 'text', text: chunk } : null;
   }
   return {

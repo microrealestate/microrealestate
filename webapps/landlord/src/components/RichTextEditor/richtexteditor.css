@@ -109,16 +109,6 @@
   --page-ink: #000;
   --page-selection: oklch(0.9514 0.025 236.8242);
   --page-selection-rule: oklch(0.3791 0.1378 265.5222);
-  /* Fixed, not derived from a theme token: the sheet is always white paper, so
-     the rule must be chosen against white rather than against the app
-     background. Deriving it from --border/--muted-foreground produced 1.90:1 in
-     the light theme and 4.26:1 in the dark one from the same declaration,
-     because those two tokens move in opposite directions between themes.
-
-     This is the lightest neutral that still clears WCAG 2.1 SC 1.4.11's 3:1 for
-     graphics that carry meaning, and a page boundary carries meaning. Measured
-     on white: 0.66 -> 3.11:1, 0.665 -> 3.03:1, 0.670 -> 2.995:1 (fails). Do not
-     lighten further; 0.665 passes only by 1% and rounds away. */
   --page-rule-color: oklch(0.66 0 0);
   --page-rule-width: 2px;
   --page-rule-dash: 10px;
@@ -143,12 +133,6 @@
     var(--page-margin-bottom) var(--page-margin-left);
   color: var(--page-ink);
   background-color: var(--page-surface);
-  /* The edge is painted, never stroked. A background costs no layout, so the
-     text column stays exactly the printed column — reaching for `border` here
-     narrows it and makes the editor wrap differently from the paper. It also
-     survives the `outline: none` focus rule below, which erased the edge back
-     when this was an outline. Square corners: a radius clips the painted edges
-     so the dashes stop meeting cleanly. */
   background-image:
     var(--page-rule-h), var(--page-rule-h), var(--page-rule-v),
     var(--page-rule-v);
@@ -267,9 +251,6 @@
   background-repeat: no-repeat;
 }
 
-/* An author break that ends no page — nothing sits above it on the sheet — is
-   flattened away entirely: Chrome ignores such a break when printing, so drawing
-   one here would show a boundary the paper does not have. */
 .ProseMirror .page-break.page-break-collapsed::after {
   display: none;
 }
@@ -279,9 +260,6 @@
 }
 
 .ProseMirror .page-break.ProseMirror-selectednode::after {
-  /* Frozen, not --accent/--accent-foreground: those flip with the theme while
-     the paper under them does not, so in dark mode the tint became a dark blue
-     patch on a white sheet. Frozen, it is 9.03:1 in both modes. */
   background-color: var(--page-selection);
   --page-rule-color: var(--page-selection-rule);
 }

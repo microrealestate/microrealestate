@@ -4,7 +4,6 @@ import nodemailer from 'nodemailer';
 import type { Attachment, Envelope } from './engine/types';
 import { assertAllowedDestination } from './smtpdestination';
 
-/** An SMTP configuration resolved down to what nodemailer needs. */
 export interface TransportConfig {
   server?: string;
   port?: number;
@@ -14,7 +13,6 @@ export interface TransportConfig {
   authentication?: boolean;
   username?: string | null;
   password?: string | null;
-  /** Envelope defaults that come with the configuration rather than with the email. */
   fromEmail?: string;
   replyToEmail?: string;
 }
@@ -79,10 +77,6 @@ export function toLandlordConfig(smtp: RealmSmtp): TransportConfig {
   };
 }
 
-/**
- * Nodemailer's own defaults are 120 s to connect, 30 s for the greeting and 600 s of socket
- * silence.
- */
 const CONNECT_TIMEOUTS = {
   connectionTimeout: 10000,
   greetingTimeout: 10000

@@ -56,7 +56,6 @@ function LandlordShell({ children }) {
     pathname.startsWith('/setuporganization') ||
     pathname.startsWith('/setupdomain');
 
-  // Compute Left Menu Items
   const menuItems = useMemo(
     () =>
       isSetupRoute
@@ -137,7 +136,7 @@ function LandlordShell({ children }) {
         onMenuClick={handleMenuClick}
         onUserMenuClick={handleUserMenuClick}
         onSignOut={handleSignOut}
-        userMenuFooter={<SponsorLink compact dataCy="sponsorMenuLink" />}
+        userMenuFooter={<SponsorLink compact />}
         topBarActions={isSetupRoute ? null : <UpdateAvailableButton />}
       >
         {children}

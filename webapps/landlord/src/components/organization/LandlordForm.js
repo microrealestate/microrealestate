@@ -7,6 +7,7 @@ import { SelectField } from '@microrealestate/commonui/components/formfields/Sel
 import { SubmitButton } from '@microrealestate/commonui/components/formfields/SubmitButton';
 import { TextField } from '@microrealestate/commonui/components/formfields/TextField';
 import { toast } from '@microrealestate/commonui/components/ui/sonner';
+import { DEFAULT_PERIOD_UNIT, PERIOD_UNITS } from '@microrealestate/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import cc from 'currency-codes';
 import getSymbolFromCurrency from 'currency-symbol-map';
@@ -17,6 +18,7 @@ import { useMemo } from 'react';
 import * as Yup from 'yup';
 import { useRouter } from '@/i18n/navigation';
 import { useStore } from '@/providers/StoreProvider';
+import { periodUnitLabels } from '@/utils';
 import {
   createOrganization,
   QueryKeys,
@@ -28,6 +30,9 @@ const validationSchema = Yup.object().shape({
   name: Yup.string().required(),
   locale: Yup.string().required(),
   currency: Yup.string().required(),
+  periodUnit: Yup.string()
+    .oneOf([...PERIOD_UNITS])
+    .required(),
   isCompany: Yup.string().required(),
   legalStructure: Yup.mixed().when('isCompany', {
     is: 'true',
@@ -87,6 +92,7 @@ function toOrganizationPart(landlord, companyInfo = {}) {
     isCompany,
     currency: landlord.currency,
     locale: landlord.locale,
+    periodUnit: landlord.periodUnit,
     ...(isCompany && {
       companyInfo: {
         ...companyInfo,
@@ -107,7 +113,6 @@ function LandlordForm({ organization }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const mutateCreateOrganization = useMutation({
-    // no need to update the store on create as the user will be redirected
     mutationFn: createOrganization
   });
   const mutateUpdateOrganization = useMutation({
@@ -140,6 +145,7 @@ function LandlordForm({ organization }) {
       name: organization?.name || '',
       locale: organization?.locale || '',
       currency: organization?.currency || '',
+      periodUnit: organization?.periodUnit || DEFAULT_PERIOD_UNIT,
       isCompany: organization?.isCompany ? 'true' : 'false',
       legalRepresentative: organization?.companyInfo?.legalRepresentative || '',
       legalStructure: organization?.companyInfo?.legalStructure || '',
@@ -170,8 +176,6 @@ function LandlordForm({ organization }) {
         return;
       }
 
-      // the domain is configured in its own step, which is skippable. Behind
-      // an external reverse proxy it comes from MRE_URL: nothing to configure
       router.push(
         savedOrganization.reverseProxy === 'external' ? '/' : '/setupdomain',
         { locale: savedOrganization.locale }
@@ -190,7 +194,6 @@ function LandlordForm({ organization }) {
         return;
       }
 
-      // Redirect to the new organization landlord page if the organization name or locale has changed
       const isOrgNameChanged = savedOrganization.name !== initialValues.name;
       const isLocaleChanged = savedOrganization.locale !== initialValues.locale;
       if (isOrgNameChanged || isLocaleChanged) {
@@ -222,18 +225,25 @@ function LandlordForm({ organization }) {
               name="currency"
               values={currencies}
             />
+            <SelectField
+              label={t('Default period on the Rents and Dashboard pages')}
+              name="periodUnit"
+              values={PERIOD_UNITS.map((unit) => ({
+                id: unit,
+                label: periodUnitLabels(t)[unit],
+                value: unit
+              }))}
+            />
             <RadioGroupField label={t('The landlord is')} name="isCompany">
               <RadioItem
                 name="isCompany-false"
                 value="false"
                 label={t('A personal account')}
-                data-cy="companyFalse"
               />
               <RadioItem
                 name="isCompany-true"
                 value="true"
                 label={t('A business or an institution')}
-                data-cy="companyTrue"
               />
             </RadioGroupField>
             {values.isCompany === 'true' && (

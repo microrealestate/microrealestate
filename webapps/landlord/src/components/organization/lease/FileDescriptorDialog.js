@@ -112,19 +112,16 @@ export default function FileDescriptorDialog({
                     name="required-no"
                     value="notRequired"
                     label={t('Optional')}
-                    data-cy="fileOptional"
                   />
                   <RadioItem
                     name="required-yes"
                     value="required"
                     label={t('Mandatory')}
-                    data-cy="fileRequired"
                   />
                   <RadioItem
                     name="required-onceContractTerminated"
                     value="requiredOnceContractTerminated"
                     label={t('Mandatory only when contract is terminated')}
-                    data-cy="fileRequiredOnceContractTerminated"
                   />
                 </RadioGroupField>
               </Form>
@@ -137,10 +134,7 @@ export default function FileDescriptorDialog({
           <Button variant="outline" onClick={handleClose}>
             {t('Cancel')}
           </Button>
-          <Button
-            onClick={() => formRef.current.submitForm()}
-            data-cy="submitFileDescriptor"
-          >
+          <Button onClick={() => formRef.current.submitForm()}>
             {formData?._id ? t('Update') : t('Add')}
           </Button>
         </>

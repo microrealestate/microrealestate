@@ -1,6 +1,7 @@
-import type { LeaseType } from '../../../entities/lease';
+import type { LeaseType, RentFrequency } from '../../../entities/lease';
 
-export type LeaseData = Omit<LeaseType, 'active'> & {
+export type LeaseData = Omit<LeaseType, 'active' | 'timeRange'> & {
+  rentFrequency?: RentFrequency;
   active?: boolean;
   usedByTenants: boolean;
 };

@@ -28,7 +28,7 @@ export function Collapse({
           <CollapsibleTrigger asChild>
             <Button variant="ghost" size="sm" className="flex w-full">
               <div className="grow text-lg text-left pl-2">{title}</div>
-              <LuChevronsUpDown className="h-4 w-4" />
+              <LuChevronsUpDown className="size-4" />
             </Button>
           </CollapsibleTrigger>
         </div>

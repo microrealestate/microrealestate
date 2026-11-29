@@ -16,7 +16,6 @@ function SubmitButtonWithRef(
       ref={ref}
       type="submit"
       disabled={isSubmitting || disabled}
-      data-cy="submit"
       {...props}
     >
       {label}

@@ -11,6 +11,7 @@ import {
 } from '@microrealestate/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Form, Formik, type FormikProps } from 'formik';
+import { flowResult } from 'mobx';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import * as Yup from 'yup';
@@ -39,11 +40,6 @@ type Values = {
 };
 
 type PropertyUnit = Unit & { address?: Address };
-
-type StoreResult = { status: number; data?: Unit };
-function result(flowCall: unknown) {
-  return flowCall as Promise<StoreResult>;
-}
 
 const GROUP_KINDS: readonly string[] = ['estate', 'building', 'floor'];
 
@@ -84,7 +80,6 @@ export default function NewPropertyDialog({
   const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(false);
   const formRef = useRef<FormikProps<Values>>(null);
-  // set by the footer button pressed: Formik's submit carries no argument
   const openAfterRef = useRef(false);
   const router = useRouter();
 
@@ -117,7 +112,7 @@ export default function NewPropertyDialog({
         selectedParent && inheritedAddress(selectedParent, units);
       const property = {
         name: values.name,
-        type: values.type,
+        type: values.type || undefined,
         parentId: selectedParent?._id,
         availableForRent: values.availableForRent,
         price: values.availableForRent && values.rent !== '' ? values.rent : 0,
@@ -125,7 +120,9 @@ export default function NewPropertyDialog({
         stepperMode: openAfterRef.current
       };
 
-      const { status, data } = await result(store.property.create(property));
+      const { status, data } = await flowResult(
+        store.property.create(property)
+      );
       if (status !== 200 || !data) {
         switch (status) {
           case 422:
@@ -171,8 +168,6 @@ export default function NewPropertyDialog({
       renderHeader={undefined}
       renderContent={() => (
         <Formik
-          // starts over each time the dialog opens, and once the properties
-          // are loaded so the pre-filled kind follows the existing ones
           key={`${parent?._id ?? NO_PARENT}-${propertiesQuery.isSuccess}`}
           initialValues={initialValues}
           validationSchema={validationSchema}
@@ -232,8 +227,6 @@ export default function NewPropertyDialog({
                   {type && canHaveParent(type) && candidates.length ? (
                     <div>
                       <SelectField
-                        // the select keeps its first value: remount it when
-                        // the kind changes, since the place may reset with it
                         key={type}
                         label={t('Part of')}
                         name="parentId"
@@ -253,7 +246,6 @@ export default function NewPropertyDialog({
                   <SwitchField
                     name="availableForRent"
                     label={t('Offered for rent')}
-                    dataCy="availableForRent"
                   />
                   {values.availableForRent ? (
                     <NumberField
@@ -279,7 +271,6 @@ export default function NewPropertyDialog({
                 openAfterRef.current = true;
                 formRef.current?.submitForm();
               }}
-              data-cy="submitPropertyAndEdit"
             >
               {t('Add more details')}
             </Button>
@@ -289,7 +280,6 @@ export default function NewPropertyDialog({
               openAfterRef.current = openAfterAdd;
               formRef.current?.submitForm();
             }}
-            data-cy="submitProperty"
           >
             {t('Add')}
           </Button>

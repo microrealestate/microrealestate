@@ -1,10 +1,10 @@
 import { DateFormat } from '@microrealestate/common';
 import {
-  LEASE_TIME_RANGES,
-  type LeaseTimeRange,
   type Payment,
   type PropertyType,
-  type Rent
+  RENT_FREQUENCIES,
+  type Rent,
+  type RentFrequency
 } from '@microrealestate/shared';
 import _ from 'lodash';
 import moment from 'moment';
@@ -30,7 +30,7 @@ export interface Contract {
   begin: string;
   end: string;
   termination?: string;
-  frequency: LeaseTimeRange;
+  rentFrequency: RentFrequency;
   properties: ContractProperty[];
   terms?: number;
   rents?: Rent[];
@@ -44,10 +44,19 @@ export type Settlement = Partial<
   payments?: (Partial<Omit<Payment, 'amount'>> & Pick<Payment, 'amount'>)[];
 };
 
+function termGranularity(frequency: string): moment.unitOfTime.StartOf {
+  return frequency === 'weeks' || frequency === 'years'
+    ? 'day'
+    : (frequency as moment.unitOfTime.StartOf);
+}
+
 export function create(contract: Contract): Contract {
-  if (!contract.frequency || !LEASE_TIME_RANGES.includes(contract.frequency)) {
+  if (
+    !contract.rentFrequency ||
+    !RENT_FREQUENCIES.includes(contract.rentFrequency)
+  ) {
     throw Error(
-      `unsupported frequency, should be one of these ${LEASE_TIME_RANGES.join(
+      `unsupported frequency, should be one of these ${RENT_FREQUENCIES.join(
         ', '
       )}`
     );
@@ -76,7 +85,7 @@ export function create(contract: Contract): Contract {
   const terms = Math.round(
     momentEnd.diff(
       momentBegin,
-      contract.frequency as moment.unitOfTime.Base,
+      contract.rentFrequency as moment.unitOfTime.Base,
       true
     )
   );
@@ -92,13 +101,13 @@ export function create(contract: Contract): Contract {
   while (
     current.isSameOrBefore(
       momentTermination || momentEnd,
-      contract.frequency as moment.unitOfTime.Base
+      termGranularity(contract.rentFrequency)
     )
   ) {
     const rent = BL.computeRent(updatedContract, current, previousRent);
     updatedContract.rents?.push(rent);
     previousRent = rent;
-    current.add(1, contract.frequency as moment.unitOfTime.Base);
+    current.add(1, contract.rentFrequency as moment.unitOfTime.Base);
   }
   return updatedContract;
 }
@@ -132,13 +141,11 @@ export function update(
   const oldEffectiveEnd = oldMomentTermination || oldMomentEnd;
   const newEffectiveEnd = momentTermination || momentEnd;
 
-  // Skip check if timeframe is extended (new end >= old end AND new begin <= old begin)
   const isExtension =
     newEffectiveEnd.isSameOrAfter(oldEffectiveEnd) &&
     momentBegin.isSameOrBefore(oldMomentBegin);
 
   if (!isExtension) {
-    // Check possible payments loss
     _checkLostPayments(momentBegin, newEffectiveEnd, inputContract);
   }
 
@@ -169,7 +176,7 @@ export function renew(contract: Contract): Contract {
   const momentEnd = moment(contract.end, DateFormat.DATE_FORMAT);
   const momentNewEnd = moment(momentEnd).add(
     contract.terms,
-    contract.frequency as moment.unitOfTime.Base
+    contract.rentFrequency as moment.unitOfTime.Base
   );
 
   const properties = _.cloneDeep(contract.properties);
@@ -217,7 +224,7 @@ export function payTerm(
     !current.isBetween(
       momentBegin,
       momentEnd,
-      contract.frequency as moment.unitOfTime.Base,
+      termGranularity(contract.rentFrequency),
       '[]'
     )
   ) {
@@ -228,7 +235,7 @@ export function payTerm(
 
   const previousTerm = moment(current).subtract(
     1,
-    contract.frequency as moment.unitOfTime.Base
+    contract.rentFrequency as moment.unitOfTime.Base
   );
   const previousRentIndex = rents.findIndex(
     (rent) => rent.term === Number(previousTerm.format('YYYYMMDDHH'))
@@ -257,7 +264,7 @@ export function payTerm(
         currentSettlements
       );
       previousRent = rents[index];
-      current.add(1, contract.frequency as moment.unitOfTime.Base);
+      current.add(1, contract.rentFrequency as moment.unitOfTime.Base);
     }
   });
 
@@ -294,7 +301,7 @@ const _checkLostPayments = (
         !moment(rent.term, 'YYYYMMDDHH').isBetween(
           momentBegin,
           momentEnd,
-          contract.frequency as moment.unitOfTime.Base,
+          termGranularity(contract.rentFrequency),
           '[]'
         ) && _isPayment(rent)
     )

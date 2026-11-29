@@ -15,11 +15,9 @@ import { PROPERTY_THRESHOLD_ALERT_KEY } from '@/utils/propertyThresholdAlert';
 import { fetchPropertyCount, QueryKeys } from '@/utils/restcalls';
 
 export default function PropertyThresholdAlert({
-  className,
-  dataCy = 'propertyThresholdAlert'
+  className
 }: {
   className?: string;
-  dataCy?: string;
 }) {
   const t = useTranslations('common');
   const { data, error } = useQuery<{ count: number }>({
@@ -42,7 +40,7 @@ export default function PropertyThresholdAlert({
   }
 
   return (
-    <Alert className={className} data-cy={dataCy}>
+    <Alert className={className}>
       <LuInfo className="size-4" />
       <Button
         variant="ghost"
@@ -51,7 +49,6 @@ export default function PropertyThresholdAlert({
         aria-label={t('Close')}
         title={t('Close')}
         className="absolute right-2 top-2 size-8 text-muted-foreground"
-        data-cy="dismissPropertyThresholdAlert"
       >
         <LuX />
       </Button>

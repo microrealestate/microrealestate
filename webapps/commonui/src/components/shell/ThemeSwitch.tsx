@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
-import type { SetStateAction } from 'react';
 import { LuMonitor, LuMoon, LuSun } from 'react-icons/lu';
 import { useIsClient } from 'usehooks-ts';
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group';
@@ -25,7 +24,7 @@ export default function ThemeSwitch() {
         type="single"
         variant="outline"
         value={isClient ? selectedTheme || 'system' : undefined}
-        onValueChange={(value: SetStateAction<string>) => {
+        onValueChange={(value) => {
           if (value) {
             setTheme(value);
           }

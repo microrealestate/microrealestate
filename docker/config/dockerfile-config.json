@@ -13,13 +13,5 @@
     "pdfgenerator": {
       "customTemplate": true
     }
-  },
-  "webapps": {
-    "landlord": {
-      "hasScripts": true
-    },
-    "tenant": {
-      "hasScripts": false
-    }
   }
 }

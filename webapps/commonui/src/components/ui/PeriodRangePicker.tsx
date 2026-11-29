@@ -1,4 +1,4 @@
-import type { LeaseTimeRange } from '@microrealestate/shared';
+import type { RentFrequency } from '@microrealestate/shared';
 import moment, { type Moment } from 'moment';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
@@ -9,28 +9,32 @@ import { cn } from '../../utils';
 import { Button } from './button';
 import { Calendar } from './calendar';
 import { Popover, PopoverContent, PopoverTrigger } from './popover';
+import { ToggleGroup, ToggleGroupItem } from './toggle-group';
 
-type MomentUnit = 'hour' | 'day' | 'week' | 'month' | 'year';
+type MomentUnit = 'hour' | 'day' | 'week' | 'month' | 'quarter' | 'year';
 
-const TIME_RANGE_UNIT: Record<LeaseTimeRange, MomentUnit> = {
+const TIME_RANGE_UNIT: Record<RentFrequency, MomentUnit> = {
   hours: 'hour',
   days: 'day',
   weeks: 'week',
   months: 'month',
+  quarters: 'quarter',
   years: 'year'
 };
 
-const TIME_RANGE_FORMAT: Record<LeaseTimeRange, string> = {
+const TIME_RANGE_FORMAT: Record<
+  Exclude<RentFrequency, 'weeks' | 'quarters'>,
+  string
+> = {
   hours: 'LLL',
   days: 'LL',
-  weeks: '[W]W YYYY',
   months: 'MMM YYYY',
   years: 'YYYY'
 };
 
 export function bucketBounds(
   date: Moment,
-  timeRange: LeaseTimeRange
+  timeRange: RentFrequency
 ): { from: Moment; to: Moment } {
   const unit = TIME_RANGE_UNIT[timeRange];
   return {
@@ -39,22 +43,33 @@ export function bucketBounds(
   };
 }
 
+type Range = { from: Moment; to: Moment };
+
+export type PeriodUnitOption = { value: RentFrequency; label: string };
+
 interface PeriodRangePickerProps {
-  timeRange: LeaseTimeRange;
+  timeRange: RentFrequency;
   from: Moment | null;
-  onChange: (range: { from: Moment; to: Moment } | null) => void;
+  onChange: (range: Range | null) => void;
   className?: string;
-  dataCy?: string;
   clearable?: boolean;
+  units?: PeriodUnitOption[];
+  onUnitChange?: (unit: RentFrequency, range: Range) => void;
 }
 
 interface MonthGridProps {
   bucket: Moment;
   selected: boolean;
   onSelect: (date: Moment) => void;
+  quarters?: boolean;
 }
 
-function MonthGrid({ bucket, selected, onSelect }: MonthGridProps) {
+function MonthGrid({
+  bucket,
+  selected,
+  onSelect,
+  quarters = false
+}: MonthGridProps) {
   const t = useTranslations('common');
   const [viewYear, setViewYear] = useState(bucket.year());
 
@@ -62,10 +77,23 @@ function MonthGrid({ bucket, selected, onSelect }: MonthGridProps) {
     setViewYear(bucket.year());
   }, [bucket]);
 
-  const months = useMemo(
-    () => Array.from({ length: 12 }, (_, i) => moment().month(i).format('MMM')),
-    []
+  const cells = useMemo(
+    () =>
+      quarters
+        ? Array.from({ length: 4 }, (_, i) => ({
+            label: t('Q{quarter} {year}', {
+              quarter: String(i + 1),
+              year: String(viewYear)
+            }),
+            month: i * 3
+          }))
+        : Array.from({ length: 12 }, (_, i) => ({
+            label: moment().month(i).format('MMM'),
+            month: i
+          })),
+    [quarters, viewYear, t]
   );
+  const bucketMonth = quarters ? (bucket.quarter() - 1) * 3 : bucket.month();
 
   return (
     <div className="p-3 w-64">
@@ -90,17 +118,21 @@ function MonthGrid({ bucket, selected, onSelect }: MonthGridProps) {
           <LuChevronRight className="size-4" />
         </Button>
       </div>
-      <div className="grid grid-cols-3 gap-2">
-        {months.map((label, i) => {
+      <div
+        className={cn('grid gap-2', quarters ? 'grid-cols-2' : 'grid-cols-3')}
+      >
+        {cells.map(({ label, month }) => {
           const isSelected =
-            selected && viewYear === bucket.year() && i === bucket.month();
+            selected && viewYear === bucket.year() && month === bucketMonth;
           return (
             <Button
               key={label}
               variant={isSelected ? 'default' : 'ghost'}
               size="sm"
               className="h-9 text-sm"
-              onClick={() => onSelect(moment().year(viewYear).month(i).date(1))}
+              onClick={() =>
+                onSelect(moment().year(viewYear).month(month).date(1))
+              }
             >
               {label}
             </Button>
@@ -147,7 +179,7 @@ function YearGrid({ bucket, selected, onSelect }: YearGridProps) {
           <LuChevronLeft className="size-4" />
         </Button>
         <span className="text-sm font-medium">
-          {decadeStart} – {decadeStart + YEARS_PER_PAGE - 1}
+          {decadeStart} - {decadeStart + YEARS_PER_PAGE - 1}
         </span>
         <Button
           variant="ghost"
@@ -184,8 +216,9 @@ export function PeriodRangePicker({
   from,
   onChange,
   className,
-  dataCy,
-  clearable = true
+  clearable = true,
+  units,
+  onUnitChange
 }: PeriodRangePickerProps) {
   const t = useTranslations('common');
   const nextLocale = useLocale();
@@ -193,10 +226,42 @@ export function PeriodRangePicker({
   const [open, setOpen] = useState(false);
 
   const unit = TIME_RANGE_UNIT[timeRange];
-  const format = TIME_RANGE_FORMAT[timeRange];
 
   const bucket = useMemo(() => (from ? from.clone() : moment()), [from]);
-  const label = from ? bucket.format(format) : t('All time');
+
+  const periodLabel = () => {
+    if (timeRange === 'weeks') {
+      const { from: start, to: end } = bucketBounds(bucket, 'weeks');
+      return t('{startMonth} {startDay} to {endMonth} {endDay}', {
+        startMonth: start.format('MMM'),
+        startDay: start.format('D'),
+        endMonth: end.format('MMM'),
+        endDay: end.format('D')
+      });
+    }
+    if (timeRange === 'quarters') {
+      return t('Q{quarter} {year}', {
+        quarter: bucket.format('Q'),
+        year: bucket.format('YYYY')
+      });
+    }
+    return bucket.format(TIME_RANGE_FORMAT[timeRange]);
+  };
+  const label = from ? periodLabel() : t('All time');
+
+  const handleUnitChange = (value: string) => {
+    const next = units?.find((option) => option.value === value)?.value;
+    if (!next || next === timeRange) return;
+    const today = moment();
+    let anchor = today;
+    if (from) {
+      const shown = bucketBounds(from, timeRange);
+      if (!today.isBetween(shown.from, shown.to, undefined, '[]')) {
+        anchor = shown.from;
+      }
+    }
+    onUnitChange?.(next, bucketBounds(anchor, next));
+  };
 
   const shift = (delta: number) => {
     if (!from) {
@@ -224,12 +289,13 @@ export function PeriodRangePicker({
   };
 
   const renderPopoverBody = () => {
-    if (timeRange === 'months') {
+    if (timeRange === 'months' || timeRange === 'quarters') {
       return (
         <MonthGrid
           bucket={bucket}
           selected={!!from}
           onSelect={handleGridSelect}
+          quarters={timeRange === 'quarters'}
         />
       );
     }
@@ -264,7 +330,6 @@ export function PeriodRangePicker({
         'flex items-center rounded-md border-dotted border-2 bg-secondary text-secondary-foreground h-10 px-1 text-sm',
         className
       )}
-      data-cy={dataCy}
     >
       {from ? (
         <Button
@@ -291,6 +356,24 @@ export function PeriodRangePicker({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">
+          {units?.length ? (
+            <ToggleGroup
+              type="single"
+              value={timeRange}
+              onValueChange={handleUnitChange}
+              className="gap-1 border-b p-2"
+            >
+              {units.map(({ value, label: optionLabel }) => (
+                <ToggleGroupItem
+                  key={value}
+                  value={value}
+                  className="h-8 px-2 text-xs data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+                >
+                  {optionLabel}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          ) : null}
           {renderPopoverBody()}
           {clearable && from ? (
             <div className="flex justify-end border-t p-2">

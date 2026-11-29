@@ -5,33 +5,22 @@ import {
   type Middlewares,
   ServiceError
 } from '@microrealestate/common';
-import type { API } from '@microrealestate/shared';
+import { type API, isPeriodUnit } from '@microrealestate/shared';
 import moment from 'moment';
 import type { PipelineStage } from 'mongoose';
+import {
+  findRentsDue,
+  latestRentByTenant,
+  MAX_PERIOD_DAYS,
+  newBalance,
+  parsePeriod,
+  rentsByBar,
+  rentsOverview
+} from '../queries/rents';
 
-function _validateYearMonth(
-  year: string,
-  month: string | null = null
-): boolean {
-  if (
-    !year ||
-    Number.isNaN(parseInt(year, 10)) ||
-    parseInt(year, 10) < 1000 ||
-    parseInt(year, 10) > 9999
-  ) {
-    return false;
-  }
-  if (month !== null) {
-    if (
-      !month ||
-      Number.isNaN(parseInt(month, 10)) ||
-      parseInt(month, 10) < 1 ||
-      parseInt(month, 10) > 12
-    ) {
-      return false;
-    }
-  }
-  return true;
+function _validateYear(year: string): boolean {
+  const value = parseInt(year, 10);
+  return !Number.isNaN(value) && value >= 1000 && value <= 9999;
 }
 
 export const tenantCount: Middlewares.AsyncRequestHandler<
@@ -39,7 +28,7 @@ export const tenantCount: Middlewares.AsyncRequestHandler<
   API.Landlord.Dashboard.GetTenantsCount.ResponseBody
 > = async (req, res) => {
   const { year } = req.params;
-  if (!_validateYearMonth(year)) {
+  if (!_validateYear(year)) {
     throw new ServiceError(
       'Invalid year format. Year must be a 4-digit number.',
       400
@@ -108,7 +97,7 @@ export const occupancyRate: Middlewares.AsyncRequestHandler<
   API.Landlord.Dashboard.GetOccupancyRate.ResponseBody
 > = async (req, res) => {
   const { year } = req.params;
-  if (!_validateYearMonth(year)) {
+  if (!_validateYear(year)) {
     throw new ServiceError(
       'Invalid year format. Year must be a 4-digit number.',
       400
@@ -166,361 +155,124 @@ export const occupancyRate: Middlewares.AsyncRequestHandler<
     const uniqueRentedProperties = rentedResult?.uniqueRentedProperties || 0;
 
     const rate = propertyCount > 0 ? uniqueRentedProperties / propertyCount : 0;
-    res.json({ rate });
+    res.json({
+      rate,
+      occupiedCount: uniqueRentedProperties,
+      propertyCount
+    });
   } catch (error) {
     logger.error(`Error calculating occupancy rate for year ${year}:`, error);
     throw new ServiceError('Failed to calculate occupancy rate', 500);
   }
 };
 
-export const totalYearRevenues: Middlewares.AsyncRequestHandler<
-  API.Landlord.Dashboard.GetTotalYearRevenues.RequestParams,
-  API.Landlord.Dashboard.GetTotalYearRevenues.ResponseBody
-> = async (req, res) => {
-  const { year } = req.params;
-  if (!_validateYearMonth(year)) {
-    throw new ServiceError(
-      'Invalid year format. Year must be a 4-digit number.',
-      400
-    );
+function _realmId(req: Express.Request): string {
+  if (!req.realm) {
+    throw new ServiceError('Realm not found', 500);
   }
+  return String(req.realm._id);
+}
+
+const _round = (amount: number) => Math.round(amount * 100) / 100;
+
+export const revenues: Middlewares.AsyncRequestHandler<
+  Record<string, never>,
+  API.Landlord.Dashboard.GetRevenues.ResponseBody,
+  unknown,
+  API.Landlord.Dashboard.GetRevenues.RequestQuery
+> = async (req, res) => {
+  const { start, end } = parsePeriod(req.query, MAX_PERIOD_DAYS);
+  const realmId = _realmId(req);
 
   try {
-    const beginOfYear = moment(`${year}-01-01`);
-    const endOfYear = moment(`${year}-12-31`).endOf('day');
-
-    const pipeline: PipelineStage[] = [
-      {
-        $match: {
-          realmId: req.realm?._id
-        }
-      },
-      {
-        $unwind: '$rents'
-      },
-      {
-        $unwind: '$rents.payments'
-      },
-      {
-        $match: {
-          'rents.payments.date': { $exists: true, $nin: ['', null] },
-          'rents.payments.amount': { $ne: 0, $exists: true }
-        }
-      },
-      {
-        $match: {
-          'rents.payments.date': {
-            $gte: beginOfYear.format(DateFormat.DATE_FORMAT),
-            $lte: endOfYear.format(DateFormat.DATE_FORMAT)
-          }
-        }
-      },
-      {
-        $group: {
-          _id: null,
-          total: { $sum: '$rents.payments.amount' }
-        }
-      }
-    ];
-
-    const [result] = await Collections.Tenant.aggregate<{ total: number }>(
-      pipeline
+    const overview = rentsOverview(
+      await findRentsDue(realmId, start, end),
+      end
     );
-    res.json({ total: result?.total || 0 });
-  } catch (error) {
-    logger.error(
-      `Error calculating total year revenues for year ${year}:`,
-      error
-    );
-    throw new ServiceError('Failed to calculate total year revenues', 500);
-  }
-};
-
-export const monthRevenues: Middlewares.AsyncRequestHandler<
-  API.Landlord.Dashboard.GetMonthRevenues.RequestParams,
-  API.Landlord.Dashboard.GetMonthRevenues.ResponseBody
-> = async (req, res) => {
-  const { year, month } = req.params;
-  if (!_validateYearMonth(year, month)) {
-    throw new ServiceError(
-      'Invalid year or month format. Year must be a 4-digit number and month must be between 1-12.',
-      400
-    );
-  }
-
-  try {
-    const beginOfMonth = moment(`${year}-${month}-01`).startOf('month');
-    const endOfMonth = moment(`${year}-${month}-01`).endOf('month');
-
-    const pipeline: PipelineStage[] = [
-      {
-        $match: {
-          realmId: req.realm?._id
-        }
-      },
-      {
-        $unwind: '$rents'
-      },
-      {
-        $match: {
-          'rents.term': {
-            $gte: parseInt(beginOfMonth.format('YYYYMMDDHH'), 10),
-            $lte: parseInt(endOfMonth.format('YYYYMMDDHH'), 10)
-          }
-        }
-      },
-      {
-        $group: {
-          _id: null,
-          paid: { $sum: '$rents.total.payment' },
-          notPaid: {
-            $sum: {
-              $cond: [
-                { $lt: ['$rents.total.payment', '$rents.total.grandTotal'] },
-                {
-                  $subtract: ['$rents.total.payment', '$rents.total.grandTotal']
-                },
-                0
-              ]
-            }
-          },
-          paidCount: {
-            $sum: {
-              $cond: [
-                { $gte: ['$rents.total.payment', '$rents.total.grandTotal'] },
-                1,
-                0
-              ]
-            }
-          },
-          partiallyPaidCount: {
-            $sum: {
-              $cond: [
-                {
-                  $and: [
-                    { $gt: ['$rents.total.payment', 0] },
-                    { $lt: ['$rents.total.payment', '$rents.total.grandTotal'] }
-                  ]
-                },
-                1,
-                0
-              ]
-            }
-          },
-          notPaidCount: {
-            $sum: {
-              $cond: [
-                {
-                  $and: [
-                    { $eq: ['$rents.total.payment', 0] },
-                    { $gt: ['$rents.total.grandTotal', 0] }
-                  ]
-                },
-                1,
-                0
-              ]
-            }
-          }
-        }
-      }
-    ];
-
-    const [result] = await Collections.Tenant.aggregate<{
-      paid: number;
-      notPaid: number;
-      paidCount: number;
-      partiallyPaidCount: number;
-      notPaidCount: number;
-    }>(pipeline);
     res.json({
-      paid: result?.paid || 0,
-      notPaid: Math.abs(result?.notPaid || 0),
-      paidCount: result?.paidCount || 0,
-      partiallyPaidCount: result?.partiallyPaidCount || 0,
-      notPaidCount: result?.notPaidCount || 0
+      paid: _round(overview.totalPaid),
+      notPaid: _round(overview.totalNotPaid),
+      paidCount: overview.countPaid,
+      partiallyPaidCount: overview.countPartiallyPaid,
+      notPaidCount: overview.countNotPaid
     });
   } catch (error) {
     logger.error(
-      `Error calculating month revenues for ${year}/${month}:`,
+      `Error calculating revenues for ${req.query.from} - ${req.query.to}:`,
       error
     );
-    throw new ServiceError('Failed to calculate month revenues', 500);
+    throw new ServiceError('Failed to calculate revenues', 500);
   }
 };
 
+const MAX_BREAKDOWN_DAYS = 5 * 366;
+
 export const revenuesBreakdown: Middlewares.AsyncRequestHandler<
-  API.Landlord.Dashboard.GetRevenuesBreakdown.RequestParams,
-  API.Landlord.Dashboard.GetRevenuesBreakdown.ResponseBody
+  Record<string, never>,
+  API.Landlord.Dashboard.GetRevenuesBreakdown.ResponseBody,
+  unknown,
+  API.Landlord.Dashboard.GetRevenuesBreakdown.RequestQuery
 > = async (req, res) => {
-  const { year } = req.params;
-  if (!_validateYearMonth(year)) {
-    throw new ServiceError(
-      'Invalid year format. Year must be a 4-digit number.',
-      400
-    );
+  const { start, end } = parsePeriod(req.query, MAX_BREAKDOWN_DAYS);
+  const { unit } = req.query;
+  if (!isPeriodUnit(unit)) {
+    throw new ServiceError('unknown period unit', 422);
   }
+  const realmId = _realmId(req);
 
   try {
-    const beginOfYear = moment(`${year}-01-01`);
-    const endOfYear = moment(`${year}-12-31`).endOf('day');
-
-    const pipeline: PipelineStage[] = [
-      {
-        $match: {
-          realmId: req.realm?._id
-        }
-      },
-      {
-        $unwind: '$rents'
-      },
-      {
-        $match: {
-          'rents.term': {
-            $gte: parseInt(beginOfYear.format('YYYYMMDDHH'), 10),
-            $lte: parseInt(endOfYear.format('YYYYMMDDHH'), 10)
-          }
-        }
-      },
-      {
-        $addFields: {
-          termString: {
-            $toString: '$rents.term'
-          }
-        }
-      },
-      {
-        $addFields: {
-          monthKey: {
-            $substr: ['$termString', 0, 6]
-          }
-        }
-      },
-      {
-        $group: {
-          _id: '$monthKey',
-          paid: { $sum: '$rents.total.payment' },
-          notPaid: {
-            $sum: {
-              $cond: [
-                { $lt: ['$rents.total.payment', '$rents.total.grandTotal'] },
-                {
-                  $subtract: ['$rents.total.payment', '$rents.total.grandTotal']
-                },
-                0
-              ]
-            }
-          }
-        }
-      },
-      {
-        $project: {
-          _id: 0,
-          month: '$_id',
-          paid: { $round: ['$paid', 2] },
-          notPaid: { $round: ['$notPaid', 2] }
-        }
-      },
-      {
-        $sort: { month: 1 }
+    const dueRents = await findRentsDue(realmId, start, end);
+    const result = rentsByBar(dueRents, start, end, unit).map(
+      ({ period, end: barEnd, dueRents: barRents }) => {
+        const overview = rentsOverview(barRents, barEnd);
+        return {
+          period,
+          paid: _round(overview.totalPaid),
+          notPaid: -_round(overview.totalNotPaid)
+        };
       }
-    ];
-
-    const result =
-      await Collections.Tenant.aggregate<
-        API.Landlord.Dashboard.GetRevenuesBreakdown.ResponseBody[number]
-      >(pipeline);
+    );
     res.json(result);
   } catch (error) {
     logger.error(
-      `Error calculating revenues breakdown for year ${year}:`,
+      `Error calculating revenues breakdown for ${req.query.from} - ${req.query.to}:`,
       error
     );
     throw new ServiceError('Failed to calculate revenues breakdown', 500);
   }
 };
 
+const TOP_UNPAID_COUNT = 5;
+
 export const topUnpaid: Middlewares.AsyncRequestHandler<
-  API.Landlord.Dashboard.GetTopUnpaid.RequestParams,
-  API.Landlord.Dashboard.GetTopUnpaid.ResponseBody
+  Record<string, never>,
+  API.Landlord.Dashboard.GetTopUnpaid.ResponseBody,
+  unknown,
+  API.Landlord.Dashboard.GetTopUnpaid.RequestQuery
 > = async (req, res) => {
-  const { year, month } = req.params;
-  if (!_validateYearMonth(year, month)) {
-    throw new ServiceError(
-      'Invalid year or month format. Year must be a 4-digit number and month must be between 1-12.',
-      400
-    );
-  }
+  const { start, end } = parsePeriod(req.query, MAX_PERIOD_DAYS);
+  const realmId = _realmId(req);
 
   try {
-    const beginOfMonth = moment(`${year}-${month}-01`).startOf('month');
-    const endOfMonth = moment(`${year}-${month}-01`).endOf('month');
+    const latest = latestRentByTenant(await findRentsDue(realmId, start, end));
 
-    const pipeline: PipelineStage[] = [
-      {
-        $match: {
-          realmId: req.realm?._id,
-          beginDate: { $lte: endOfMonth.format(DateFormat.DATE_FORMAT) },
-          $or: [
-            {
-              terminationDate: {
-                $gte: beginOfMonth.format(DateFormat.DATE_FORMAT)
-              }
-            },
-            { endDate: { $gte: beginOfMonth.format(DateFormat.DATE_FORMAT) } }
-          ]
-        }
-      },
-      {
-        $unwind: '$rents'
-      },
-      {
-        $match: {
-          'rents.term': {
-            $gte: parseInt(beginOfMonth.format('YYYYMMDDHH'), 10),
-            $lte: parseInt(endOfMonth.format('YYYYMMDDHH'), 10)
-          }
-        }
-      },
-      {
-        $addFields: {
-          balance: {
-            $subtract: ['$rents.total.payment', '$rents.total.grandTotal']
-          }
-        }
-      },
-      {
-        $match: {
-          balance: { $lt: 0 }
-        }
-      },
-      {
-        $sort: { balance: 1 }
-      },
-      {
-        $limit: 5
-      },
-      {
-        $project: {
-          _id: 0,
-          tenant: {
-            _id: '$_id',
-            name: '$name',
-            reference: '$reference'
-          },
-          balance: 1,
-          rent: '$rents'
-        }
-      }
-    ];
-
-    const result =
-      await Collections.Tenant.aggregate<
-        API.Landlord.Dashboard.GetTopUnpaid.ResponseBody[number]
-      >(pipeline);
+    const result = [...latest.values()]
+      .map(({ occupant, rent }) => ({
+        tenant: {
+          _id: occupant._id,
+          name: occupant.name,
+          reference: occupant.reference
+        },
+        balance: newBalance(rent),
+        rent
+      }))
+      .filter(({ balance }) => balance < 0)
+      .sort((a, b) => a.balance - b.balance)
+      .slice(0, TOP_UNPAID_COUNT);
     res.json(result);
   } catch (error) {
     logger.error(
-      `Error fetching top unpaid tenants for ${year}/${month}:`,
+      `Error fetching top unpaid tenants for ${req.query.from} - ${req.query.to}:`,
       error
     );
     throw new ServiceError('Failed to fetch top unpaid tenants', 500);

@@ -45,9 +45,7 @@ export default function TenantStepper({ onSubmit }) {
     try {
       await onSubmit({ ...tenantPart, stepperMode: true });
       setActiveStep(activeStep + 1);
-    } catch (_error) {
-      // do nothing on error
-    }
+    } catch (_error) {}
   };
 
   const handleEnd = async () => {
@@ -55,9 +53,7 @@ export default function TenantStepper({ onSubmit }) {
       await onSubmit({ stepperMode: false });
       setValidSteps([true, true, true, true]);
       goBack('/tenants');
-    } catch (_error) {
-      // do nothing on error
-    }
+    } catch (_error) {}
   };
 
   const handleStepperChange = (stepIndex) => {

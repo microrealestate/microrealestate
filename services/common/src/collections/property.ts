@@ -35,7 +35,6 @@ export const PropertySchema = new Schema<Omit<PropertyType, '_id'>>({
   parentId: { type: String, ref: 'Property' },
   availableForRent: { type: Boolean, required: true },
 
-  // ui state
   stepperMode: { type: Boolean, default: false }
 });
 

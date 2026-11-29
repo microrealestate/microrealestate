@@ -8,7 +8,7 @@
     "licenses": "node ../commonui/scripts/generate-licenses.ts .",
     "assets": "node ../commonui/scripts/copy-assets.ts .",
     "start": "next start",
-    "generateStrings": "node scripts/extractlocalizedstrings.js",
+    "generateStrings": "yarn run -T strings --only landlord",
     "tsc": "tsc --noEmit"
   },
   "dependencies": {

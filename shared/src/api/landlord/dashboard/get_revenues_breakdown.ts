@@ -1,9 +1,9 @@
-export type RequestParams = {
-  year: string;
-};
+import type { PeriodUnit } from '../../../common/period';
+
+export type RequestQuery = { from: string; to: string; unit: PeriodUnit };
 
 export type ResponseBody = {
-  month: string;
+  period: string;
   paid: number;
   notPaid: number;
 }[];

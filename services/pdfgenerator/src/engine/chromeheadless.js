@@ -57,7 +57,6 @@ const BROWSER = {
     '--no-zygote',
     '--noerrdialogs',
     '--password-store=basic',
-    //'--single-process',  --> crash browser if activated
     '--use-mock-keychain'
   ]
 };
@@ -68,9 +67,6 @@ export async function start() {
     BROWSER.INSTANCE = await puppeteer.launch({
       executablePath: CHROMIUM_BIN || null,
       headless: true,
-      // The service owns shutdown (see Service SIGINT/SIGTERM handlers and
-      // exit() below). Let puppeteer's own signal handlers close the browser
-      // and it races our shutdown, firing 'disconnected' -> relaunch.
       handleSIGINT: false,
       handleSIGTERM: false,
       handleSIGHUP: false,
@@ -82,9 +78,6 @@ export async function start() {
     BROWSER.INSTANCE.on('disconnected', async () => {
       logger.warn('chromium has been disconnected');
       BROWSER.INSTANCE = null;
-      // Don't resurrect chromium while the service is shutting down,
-      // otherwise the new browser keeps the event loop alive and the
-      // process never exits (blocks SIGTERM restarts and docker stop).
       if (BROWSER.SHUTTING_DOWN) {
         return;
       }
@@ -103,8 +96,6 @@ export async function start() {
 
 export async function exit() {
   BROWSER.SHUTTING_DOWN = true;
-  // Capture before close(): the 'disconnected' handler nulls BROWSER.INSTANCE
-  // as soon as close() tears the browser down.
   const instance = BROWSER.INSTANCE;
   BROWSER.INSTANCE = null;
   if (!instance) {

@@ -24,7 +24,6 @@ function WebServerSettings() {
           : t('Configure the public domain and HTTPS')
       }
       loading={isLoading}
-      dataCy="webServerPage"
     >
       <Card>
         <CardContent className="pt-6">

@@ -7,6 +7,9 @@
   "scripts": {
     "tsc": "tsc --noEmit"
   },
+  "dependencies": {
+    "moment": "catalog:"
+  },
   "devDependencies": {
     "typescript": "catalog:"
   }

@@ -8,6 +8,7 @@ import {
   ServiceError
 } from '@microrealestate/common';
 import type { API, Member, RealmType } from '@microrealestate/shared';
+import { isPeriodUnit } from '@microrealestate/shared';
 import axios from 'axios';
 import * as WebServer from './webserver';
 
@@ -16,7 +17,6 @@ const SECRET_PLACEHOLDER = '**********';
 type ThirdParties = API.Landlord.Realm.RealmThirdParties;
 type MemberSlots = { member1?: Member | null; member2?: Member | null };
 
-/** Fields of an update body applied as they come, once the caller is allowed. */
 const UPDATABLE_KEYS = [
   'name',
   'addresses',
@@ -25,7 +25,8 @@ const UPDATABLE_KEYS = [
   'isCompany',
   'companyInfo',
   'locale',
-  'currency'
+  'currency',
+  'periodUnit'
 ] as const;
 
 function _normalizeEmail(email?: string | null): string {
@@ -160,7 +161,6 @@ export const add: Middlewares.AsyncRequestHandler<
     webServer
   });
 
-  // reload before persisting: a failed reload must leave no stale DB state
   if (webServer) {
     await WebServer.reloadCaddy(webServer);
   }
@@ -184,7 +184,6 @@ export const update: Middlewares.AsyncRequestHandler<
     throw new ServiceError('only the current organization can be updated', 403);
   }
 
-  // retrieve the document from mongo & update it
   const previousRealm = await Collections.Realm.findOne({
     _id: req.body._id
   });
@@ -199,7 +198,6 @@ export const update: Middlewares.AsyncRequestHandler<
     (req.body.member2 !== undefined &&
       _memberEmail(req.body.member2) !== _memberEmail(previous.member2));
   if (membersChanged) {
-    // an owner-less realm cannot be reached: member1 is required by the schema
     const callerEmail = _normalizeEmail(Middlewares.getCallerEmail(req));
     if (!callerEmail || _memberEmail(previous.member1) !== callerEmail) {
       throw new ServiceError(
@@ -209,7 +207,6 @@ export const update: Middlewares.AsyncRequestHandler<
     }
   }
 
-  // not editable behind an external reverse proxy: the body's webServer is ignored
   let webServer =
     WebServer.reverseProxy() === 'external'
       ? (WebServer.externalWebServer() ?? undefined)
@@ -218,6 +215,10 @@ export const update: Middlewares.AsyncRequestHandler<
         : undefined;
   if (webServer) {
     webServer = WebServer.keepIpAccess(webServer, previous.webServer);
+  }
+
+  if (req.body.periodUnit !== undefined && !isPeriodUnit(req.body.periodUnit)) {
+    throw new ServiceError('unknown period unit', 422);
   }
 
   const submittedFields = Object.fromEntries(

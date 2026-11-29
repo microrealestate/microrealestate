@@ -6,7 +6,6 @@ import {
 } from '@microrealestate/commonui/components/ui/alert';
 import { Card } from '@microrealestate/commonui/components/ui/card';
 import { toast } from '@microrealestate/commonui/components/ui/sonner';
-import type { API } from '@microrealestate/shared';
 import { flowResult } from 'mobx';
 import { observer } from 'mobx-react-lite';
 import { useParams } from 'next/navigation';
@@ -25,12 +24,6 @@ import type Store from '@/store/Store';
 
 type ContractParams = { id: string };
 
-function selectedLease(store: Store) {
-  return store.lease.selected as
-    | Partial<API.Landlord.Lease.LeaseData>
-    | undefined;
-}
-
 async function fetchData(store: Store, params: ContractParams) {
   const results = await Promise.all([
     store.lease.fetchOne(params.id),
@@ -39,7 +32,7 @@ async function fetchData(store: Store, params: ContractParams) {
   ]);
 
   store.lease.setSelected(
-    store.lease.items.find(({ _id }) => _id === params.id)
+    store.lease.items.find(({ _id }) => _id === params.id) ?? {}
   );
 
   return results;
@@ -61,8 +54,8 @@ function Contract() {
       ...leasePart
     };
 
-    const isUpdate = !!selectedLease(store)?._id;
-    const inStepper = !!selectedLease(store)?.stepperMode;
+    const isUpdate = !!store.lease.selected._id;
+    const inStepper = !!store.lease.selected.stepperMode;
     let status: number;
     if (!isUpdate) {
       const response = await flowResult(store.lease.create(lease));
@@ -94,9 +87,11 @@ function Contract() {
   };
 
   const onLeaseRemove = async () => {
-    const { status } = await flowResult(
-      store.lease.delete([selectedLease(store)?._id])
-    );
+    const leaseId = store.lease.selected._id;
+    if (!leaseId) {
+      return;
+    }
+    const { status } = await flowResult(store.lease.delete([leaseId]));
     if (status !== 200) {
       switch (status) {
         case 422:
@@ -124,16 +119,14 @@ function Contract() {
           label: t('Delete'),
           icon: LuTrash,
           onClick: () => setOpenRemoveContractDialog(true),
-          hidden: !!selectedLease(store)?.usedByTenants,
-          destructive: true,
-          dataCy: 'removeResourceButton'
+          hidden: !!store.lease.selected.usedByTenants,
+          destructive: true
         }
       ]}
-      dataCy="contractPage"
     >
       <div className="space-y-4">
-        {selectedLease(store)?.usedByTenants ? (
-          <Alert data-cy="contractInUse">
+        {store.lease.selected.usedByTenants ? (
+          <Alert>
             <LuInfo className="size-4" />
             <AlertDescription>
               {t(
@@ -142,7 +135,7 @@ function Contract() {
             </AlertDescription>
           </Alert>
         ) : null}
-        {selectedLease(store)?.stepperMode ? (
+        {store.lease.selected.stepperMode ? (
           <Card>
             <LeaseStepper onSubmit={onLeaseAddUpdate} />
           </Card>
@@ -152,7 +145,7 @@ function Contract() {
       </div>
       <ConfirmDialog
         title={t('Are you sure to remove this contract?')}
-        subTitle={selectedLease(store)?.name}
+        subTitle={store.lease.selected.name}
         open={openRemoveContractDialog}
         setOpen={setOpenRemoveContractDialog}
         onConfirm={onLeaseRemove}

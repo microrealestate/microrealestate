@@ -1,3 +1,4 @@
+import EmptyIllustration from '@microrealestate/commonui/components/illustrations/EmptyIllustration';
 import { Button } from '@microrealestate/commonui/components/ui/button';
 import {
   Card,
@@ -11,7 +12,6 @@ import { useTranslations } from 'next-intl';
 import { GrDocumentCsv } from 'react-icons/gr';
 import { LuPaperclip } from 'react-icons/lu';
 import { useStore } from '@/providers/StoreProvider';
-import { EmptyIllustration } from '../Illustrations';
 import RentPayment from '../rents/RentPayment';
 
 const months = moment.localeData().months();
@@ -21,7 +21,7 @@ function SettlementList({ month, tenantId, settlements }) {
   const monthName = months[month][0].toUpperCase() + months[month].slice(1);
   return (
     <div className={cn('grid grid-cols-5 border-b first:border-t')}>
-      <div className="text-muted-foreground md:text-lg border-l border-r col-span-2 md:col-span-2 px-4 py-2">
+      <div className="text-muted-foreground md:text-lg border-x col-span-2 md:col-span-2 px-4 py-2">
         {monthName}
       </div>
       <div
@@ -110,6 +110,9 @@ export default function TenantSettlements({
       </CardContent>
     </Card>
   ) : (
-    <EmptyIllustration />
+    <EmptyIllustration
+      label={t('No payments this year')}
+      hint={t('Payments you record on the Rents page show here.')}
+    />
   );
 }

@@ -5,6 +5,7 @@ export * as DateFormat from './utils/dateformat';
 export { default as EnvironmentConfig } from './utils/environmentconfig';
 export * as Format from './utils/format';
 export * as InternalKey from './utils/internalkey';
+export * as Leases from './utils/leases';
 export { default as logger, formatError, hashEmail } from './utils/logger';
 export * as Middlewares from './utils/middlewares';
 export { default as MongoClient } from './utils/mongoclient';

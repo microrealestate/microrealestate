@@ -1,12 +1,11 @@
+import EmptyIllustration from '@microrealestate/commonui/components/illustrations/EmptyIllustration';
 import { Button } from '@microrealestate/commonui/components/ui/button';
-import { Card } from '@microrealestate/commonui/components/ui/card';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
 import { RiMailSendLine } from 'react-icons/ri';
 import { useMediaQuery } from 'usehooks-ts';
 import { QueryKeys } from '../../utils/restcalls';
-import { EmptyIllustration } from '../Illustrations';
 import {
   isAllSelected,
   type MultiSelection,
@@ -21,7 +20,7 @@ import RentTableView from './RentTableView';
 import { type RentSort, type RentSortKey, rentKey } from './rentView';
 import SendByEmailDialog from './SendByEmailDialog';
 import { useCanSendEmails } from './SendEmailGate';
-import type { MonthRent, RentTableViewProps } from './types';
+import type { MonthRent, PagePeriod, RentTableViewProps } from './types';
 
 type RentHistorySelection = {
   tenant: MonthRent['occupant'] | undefined;
@@ -33,20 +32,15 @@ export default function RentTable({
   filteredRents = [],
   monthRents = [],
   selection,
-  yearMonth,
-  periodLabel,
+  pagePeriod,
   sort,
   onSort
 }: {
   rents?: MonthRent[];
-  // All the rents the search and filters keep, on every page
   filteredRents?: MonthRent[];
-  // All the rents of the month, filters ignored
   monthRents?: MonthRent[];
-  // The ticked rents, by `rentKey` (`useMultiSelection({ alwaysOn: true })`)
   selection: MultiSelection;
-  yearMonth: string;
-  periodLabel: string;
+  pagePeriod: PagePeriod;
   sort: RentSort;
   onSort: (key: RentSortKey) => void;
 }) {
@@ -68,8 +62,6 @@ export default function RentTable({
       selectedTerm: undefined
     });
 
-  // Read from the month data, not a copy, so the drawer shows the new amounts
-  // once a payment is saved, even when the filters no longer keep the rent
   const detailsRent = useMemo(
     () =>
       detailsKey
@@ -97,7 +89,6 @@ export default function RentTable({
     setOpenSend(true);
   }, []);
 
-  // A ticked rent stays ticked when a filter hides it: read the whole month
   const handleSendSelection = useCallback(() => {
     setSendTargets(
       monthRents.filter((rent) => selection.selected.has(rentKey(rent)))
@@ -111,12 +102,12 @@ export default function RentTable({
       if (!isEmailSent) {
         return;
       }
-      queryClient.invalidateQueries({ queryKey: [QueryKeys.RENTS, yearMonth] });
+      queryClient.invalidateQueries({ queryKey: [QueryKeys.RENTS] });
       if (sendingSelection) {
         selection.clear();
       }
     },
-    [queryClient, yearMonth, sendingSelection, selection]
+    [queryClient, sendingSelection, selection]
   );
 
   const handleDetails = useCallback((rent: MonthRent) => {
@@ -137,14 +128,14 @@ export default function RentTable({
     canSelect,
     sort,
     onSort,
-    onDetails: handleDetails
+    onDetails: handleDetails,
+    pagePeriod
   };
 
   return (
     <MultiSelectionProvider value={selection}>
       <RentDetailsDrawer
         rent={detailsRent}
-        periodLabel={periodLabel}
         open={!!detailsKey}
         onOpenChange={(open) => !open && setDetailsKey(null)}
         onPay={handlePay}
@@ -173,16 +164,17 @@ export default function RentTable({
 
       <div className="min-w-0">
         {monthRents.length === 0 ? (
-          <EmptyIllustration label={t('No rents found')} />
+          <EmptyIllustration
+            label={t('No rents found')}
+            hint={t(
+              'Rents show here for each tenant whose lease runs in this period.'
+            )}
+          />
         ) : rents.length === 0 ? (
-          <Card className="px-6 py-12 text-center">
-            <div className="text-base font-semibold">
-              {t('No rent matches your search')}
-            </div>
-            <div className="mt-1.5 text-sm text-muted-foreground">
-              {t('Change the search text or select another status.')}
-            </div>
-          </Card>
+          <EmptyIllustration
+            label={t('No rent matches your search')}
+            hint={t('Change the search text or select another status.')}
+          />
         ) : isDesktop ? (
           <RentTableView {...viewProps} />
         ) : (
@@ -204,13 +196,9 @@ export default function RentTable({
           onSelectAll={() => selection.setAll(selectableIds)}
           allSelected={isAllSelected(selection.selected, selectableIds)}
         >
-          <Button
-            className="basis-full gap-2"
-            data-cy="sendByEmail"
-            onClick={handleSendSelection}
-          >
+          <Button className="basis-full gap-2" onClick={handleSendSelection}>
             <RiMailSendLine className="size-4" />
-            {t('Send email…')}
+            {t('Send email...')}
           </Button>
         </SelectionBar>
       ) : null}

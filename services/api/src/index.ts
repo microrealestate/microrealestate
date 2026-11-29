@@ -24,10 +24,8 @@ i18n.configure({
 });
 
 async function onStartUp(application: Application) {
-  // migrate db to the new models
   await migratedb();
 
-  // single-organization edition: warn when the database contains several realms
   const realmCount = await Collections.Realm.countDocuments({});
   if (realmCount > 1) {
     logger.warn(

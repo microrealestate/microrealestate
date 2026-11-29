@@ -25,13 +25,7 @@ module.exports = withNextIntl({
   experimental: {
     externalDir: true
   },
-  webpack: (
-    config /*,
-    {
-     buildId, dev, isServer, defaultLoaders,  webpack 
-    }
-    */
-  ) => {
+  webpack: (config) => {
     config.resolve.alias.canvas = false;
     return config;
   },

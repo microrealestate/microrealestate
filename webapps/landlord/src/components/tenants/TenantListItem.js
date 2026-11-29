@@ -7,7 +7,6 @@ import {
   CardTitle
 } from '@microrealestate/commonui/components/ui/card';
 import { Progress } from '@microrealestate/commonui/components/ui/progress';
-import { cn } from '@microrealestate/commonui/utils';
 import _ from 'lodash';
 import moment from 'moment';
 import { useTranslations } from 'next-intl';
@@ -29,7 +28,6 @@ export default function TenantListItem({ tenant }) {
     await router.push(`/tenants/${tenant._id}`);
   }, [store.tenant, tenant, router]);
 
-  // compute progress of duration of lease
   const progress = useMemo(() => {
     if (tenant.beginDate) {
       const startDate = moment(tenant.beginDate);
@@ -50,8 +48,7 @@ export default function TenantListItem({ tenant }) {
           <div>
             <Button
               variant="link"
-              className="w-fit h-fit p-0 text-lg whitespace-normal text-left"
-              data-cy="openResourceButton"
+              className="size-fit p-0 text-lg whitespace-normal text-left"
             >
               {tenant.name}
             </Button>
@@ -72,7 +69,7 @@ export default function TenantListItem({ tenant }) {
           </div>
           <Progress
             value={progress}
-            className={cn('h-2 my-2 bg-secondary')}
+            className="h-2 my-2"
             indicatorClassName={
               tenant.terminated ? 'bg-muted-foreground/30' : 'bg-chart-success'
             }

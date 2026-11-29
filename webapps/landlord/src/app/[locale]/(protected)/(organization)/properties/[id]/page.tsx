@@ -18,16 +18,11 @@ import PropertyTitle from '@/components/properties/PropertyTitle';
 import { useRouter } from '@/i18n/navigation';
 import { useNav } from '@/providers/NavProvider';
 import { useStore } from '@/providers/StoreProvider';
-import type Store from '@/store/Store';
 import { fetchProperties, QueryKeys } from '@/utils/restcalls';
 
-type PropertyData = API.Landlord.Property.PropertyWithOccupancyData;
-
-type PropertyPart = Partial<PropertyData> & { rent?: number };
-
-function selectedProperty(store: Store) {
-  return store.property.selected as Partial<PropertyData>;
-}
+type PropertyPart = Partial<API.Landlord.Property.PropertyWithOccupancyData> & {
+  rent?: number;
+};
 
 function Property() {
   const t = useTranslations('common');
@@ -37,7 +32,9 @@ function Property() {
   const { goBack } = useNav();
   const [openConfirmDeletePropertyDialog, setOpenConfirmDeletePropertyDialog] =
     useState(false);
-  const { data: properties, isLoading } = useQuery<PropertyData[]>({
+  const { data: properties, isLoading } = useQuery<
+    API.Landlord.Property.PropertyWithOccupancyData[]
+  >({
     queryKey: [QueryKeys.PROPERTIES],
     queryFn: () => fetchProperties(store)
   });
@@ -59,9 +56,11 @@ function Property() {
   };
 
   const onDeleteProperty = async () => {
-    const { status } = await flowResult(
-      store.property.delete([selectedProperty(store)._id])
-    );
+    const propertyId = store.property.selected._id;
+    if (!propertyId) {
+      return;
+    }
+    const { status } = await flowResult(store.property.delete([propertyId]));
     if (status !== 200) {
       switch (status) {
         case 422:
@@ -92,7 +91,7 @@ function Property() {
     propertyPart: PropertyPart,
     { endStepper }: { endStepper: boolean }
   ) => {
-    const originalProperty = toJS(selectedProperty(store));
+    const originalProperty = toJS(store.property.selected);
     const property = {
       ...originalProperty,
       ...propertyPart
@@ -102,7 +101,7 @@ function Property() {
       const { status, data } = await flowResult(
         store.property.update(property)
       );
-      if (status !== 200) {
+      if (status !== 200 || !data) {
         switch (status) {
           case 422:
             return toast.error(
@@ -124,7 +123,7 @@ function Property() {
       const { status, data } = await flowResult(
         store.property.create(property)
       );
-      if (status !== 200) {
+      if (status !== 200 || !data) {
         switch (status) {
           case 422:
             return toast.error(t('Property name is missing'));
@@ -151,11 +150,9 @@ function Property() {
           label: t('Delete'),
           icon: LuTrash,
           onClick: onConfirmDeleteProperty,
-          destructive: true,
-          dataCy: 'removeResourceButton'
+          destructive: true
         }
       ]}
-      dataCy="propertyPage"
     >
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <PropertyTabs
@@ -170,7 +167,7 @@ function Property() {
 
       <ConfirmDialog
         title={t('Are you sure to definitely remove this property?')}
-        subTitle={selectedProperty(store).name}
+        subTitle={store.property.selected.name}
         open={openConfirmDeletePropertyDialog}
         setOpen={setOpenConfirmDeletePropertyDialog}
         onConfirm={onDeleteProperty}

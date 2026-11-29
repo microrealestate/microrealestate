@@ -23,18 +23,37 @@ export default function OccupancyRateCard() {
       title={t('Occupancy rate')}
       description={t('Percentage of occupied properties')}
       loading={isLoading}
-      renderContent={() =>
-        error ? (
-          '-'
-        ) : (
-          <NumberFormat
-            value={data?.rate}
-            showZero={true}
-            minimumFractionDigits={0}
-            style="percent"
-          />
-        )
-      }
+      renderContent={() => {
+        if (error || !data) {
+          return '-';
+        }
+        return (
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+            <NumberFormat
+              value={data.rate}
+              showZero={true}
+              minimumFractionDigits={0}
+              style="percent"
+            />
+            <dl className="flex gap-6 text-right">
+              <div>
+                <dt className="text-xs font-normal text-muted-foreground">
+                  {t('Occupied')}
+                </dt>
+                <dd className="text-lg">{data.occupiedCount}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-normal text-muted-foreground">
+                  {t('Vacant')}
+                </dt>
+                <dd className="text-lg">
+                  {data.propertyCount - data.occupiedCount}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        );
+      }}
     />
   );
 }

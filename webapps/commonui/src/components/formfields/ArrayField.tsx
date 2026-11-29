@@ -1,5 +1,4 @@
 import { FieldArray } from 'formik';
-import _ from 'lodash';
 import { LuCirclePlus, LuX } from 'react-icons/lu';
 import { cn } from '../../utils';
 import { Button } from '../ui/button';
@@ -29,7 +28,6 @@ export function ArrayField({
   readOnly?: boolean | ((item: unknown, index: number) => boolean);
   singleItemDisplay?: ArrayFieldDisplay;
 }) {
-  const cyLabel = `${_.upperFirst(name)}Item`;
   const isMultiple = items?.length && items.length > 1;
   const isReadOnly = readOnly === true;
 
@@ -85,7 +83,6 @@ export function ArrayField({
                         e.preventDefault();
                         arrayHelpers.remove(index);
                       }}
-                      data-cy={`remove${cyLabel}${index}`}
                     >
                       <LuX className="size-4" />
                     </Button>
@@ -108,7 +105,6 @@ export function ArrayField({
                 arrayHelpers.push(emptyItem);
               }}
               className="gap-1"
-              data-cy={`add${cyLabel}`}
             >
               <LuCirclePlus className="size-4" />
               {addLabel}

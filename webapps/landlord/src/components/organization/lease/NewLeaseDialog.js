@@ -83,10 +83,7 @@ export default function NewLeaseDialog({ open, setOpen }) {
           <Button variant="outline" onClick={handleClose}>
             {t('Cancel')}
           </Button>
-          <Button
-            onClick={() => formRef.current.submitForm()}
-            data-cy="submitContract"
-          >
+          <Button onClick={() => formRef.current.submitForm()}>
             {t('Create')}
           </Button>
         </>

@@ -47,7 +47,7 @@ export default function TableMenu({ editor }: { editor: Editor }) {
   }
 
   return (
-    <div className="flex flex-nowrap items-center overflow-x-auto rounded-md bg-muted/50 px-2 py-1 [scrollbar-width:none] [&>*]:shrink-0">
+    <div className="flex flex-nowrap items-center overflow-x-auto rounded-md bg-muted/50 px-2 py-1 scrollbar-none *:shrink-0">
       <span className="mr-1 flex items-center gap-1 text-xs text-muted-foreground">
         <RiTableLine className="size-4" />
         <span className="hidden sm:inline">{t('Table tools')}</span>

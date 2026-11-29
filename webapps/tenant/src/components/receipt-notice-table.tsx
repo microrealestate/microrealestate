@@ -6,23 +6,27 @@ import {
   CardHeader
 } from '@microrealestate/commonui/components/ui/card';
 import {
+  bucketBounds,
+  PeriodRangePicker
+} from '@microrealestate/commonui/components/ui/PeriodRangePicker';
+import {
   Table,
   TableBody,
   TableCell,
   TableHeader,
   TableRow
 } from '@microrealestate/commonui/components/ui/table';
-import type { DateRange } from '@microrealestate/shared';
-import moment from 'moment';
+import moment, { type Moment } from 'moment';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
 import { DownloadButton } from '@/components/download-button';
 import type { Lease, Receipt } from '@/types';
 import { getFormatTimeRange } from '@/utils';
 import { getFormatNumber } from '@/utils/formatnumber';
-import TermPicker from './term-picker';
 
 const MIN_VISIBLE_RECEIPTS = 6;
+
+type Range = { from: Moment; to: Moment };
 
 function ReceiptDownloadCell({
   lease,
@@ -52,54 +56,30 @@ export function ReceiptNoticeTable({ lease }: { lease: Lease }) {
   const t = useTranslations('common');
   const locale = useLocale();
   const [showFullList, setShowFullList] = useState(false);
-  const [filter, setFilter] = useState<
-    DateRange | { month?: number; year: number } | null
-  >(() => {
-    if (lease.timeRange === 'days' || lease.timeRange === 'weeks') {
+  const [range, setRange] = useState<Range | null>(() => {
+    if (!lease.beginDate) {
       return null;
     }
-    const year =
+    const anchor =
       lease.status !== 'active'
-        ? (lease.terminationDate || lease.endDate)?.getFullYear()
-        : new Date().getFullYear();
-    return year ? { year } : null;
+        ? (lease.terminationDate ?? lease.endDate)
+        : new Date();
+    return anchor ? bucketBounds(moment(anchor), 'years') : null;
   });
 
   const filteredReceipts = useMemo(() => {
-    if (!filter) {
+    if (!range) {
       return lease.receipts;
     }
-
-    if ('year' in filter) {
-      return lease.receipts.filter((receipt) => {
-        let match = false;
-        const mTerm = moment(String(receipt.term), 'YYYYMMDDHH');
-        if (filter.month !== undefined && filter.month >= 0) {
-          if (mTerm.month() === filter.month && mTerm.year() === filter.year) {
-            match = true;
-          }
-        } else if (mTerm.year() === filter.year) {
-          match = true;
-        }
-        return match;
-      });
-    }
-
-    if ('from' in filter) {
-      return lease.receipts.filter((receipt) => {
-        if (!filter.from) {
-          return false;
-        }
-        const mTerm = moment(String(receipt.term), 'YYYYMMDDHH');
-        return (
-          mTerm.isSameOrAfter(filter.from) &&
-          (!filter.to || mTerm.isSameOrBefore(filter.to))
-        );
-      });
-    }
-
-    return lease.receipts;
-  }, [filter, lease.receipts]);
+    return lease.receipts.filter((receipt) =>
+      moment(String(receipt.term), 'YYYYMMDDHH').isBetween(
+        range.from,
+        range.to,
+        undefined,
+        '[]'
+      )
+    );
+  }, [range, lease.receipts]);
 
   const visibleReceipts = useMemo(() => {
     if (filteredReceipts.length <= MIN_VISIBLE_RECEIPTS) {
@@ -111,43 +91,22 @@ export function ReceiptNoticeTable({ lease }: { lease: Lease }) {
   }, [showFullList, filteredReceipts]);
 
   const formatNumber = getFormatNumber(locale, lease.landlord.currency);
-  const formatTimeRange = getFormatTimeRange(locale, lease.timeRange);
+  const formatTimeRange = getFormatTimeRange(locale, lease.rentFrequency, t);
 
-  const onTermChange = useCallback(
-    (filter: DateRange | { month?: number; year: number } | undefined) => {
-      setShowFullList(false);
-
-      if (!filter) {
-        return setFilter(null);
-      }
-
-      if ('year' in filter) {
-        return setFilter(filter);
-      }
-
-      if ('from' in filter) {
-        return setFilter(filter);
-      }
-
-      setFilter(null);
-    },
-    []
-  );
+  const onRangeChange = useCallback((next: Range | null) => {
+    setShowFullList(false);
+    setRange(next);
+  }, []);
 
   return (
     <Card className="overflow-hidden">
       <CardHeader className="pb-0">
         {lease.beginDate ? (
           <div className="flex justify-end items-center gap-2">
-            <TermPicker
-              timeRange={lease.timeRange}
-              fromDate={lease.beginDate}
-              toDate={
-                lease.status !== 'active'
-                  ? (lease.terminationDate ?? lease.endDate ?? new Date())
-                  : new Date()
-              }
-              onValueChange={onTermChange}
+            <PeriodRangePicker
+              timeRange="years"
+              from={range?.from ?? null}
+              onChange={onRangeChange}
             />
           </div>
         ) : (
@@ -175,26 +134,21 @@ export function ReceiptNoticeTable({ lease }: { lease: Lease }) {
           <TableBody>
             {visibleReceipts.map((receipt) => {
               const mTerm = moment(String(receipt.term), 'YYYYMMDDHH');
-              const isNowTerm = mTerm.isSame(moment(), lease.timeRange);
+              const isNowTerm = mTerm.isSame(moment(), lease.rentFrequency);
               return (
                 <TableRow
                   key={`${lease.tenant.id}_${receipt.id}`}
                   className="hover:bg-inherit"
-                  data-cy={`receipt-row-${receipt.id}`}
                 >
                   <TableCell className="pl-6 sm:uppercase">
                     <span>{formatTimeRange(receipt.term)}</span>
                     <span className="block text-xs text-muted-foreground sm:hidden">
                       {formatNumber({ value: receipt.grandTotal })}
                       {receipt.payment > 0 &&
-                        ` · ${t('{amount} paid', { amount: formatNumber({ value: receipt.payment }) })}`}
+                        ` - ${t('{amount} paid', { amount: formatNumber({ value: receipt.payment }) })}`}
                     </span>
                   </TableCell>
-                  <TableCell
-                    className="text-right hidden sm:table-cell"
-                    data-cy="receipt-rent"
-                    data-cy-amount={receipt.grandTotal}
-                  >
+                  <TableCell className="text-right hidden sm:table-cell">
                     {formatNumber({ value: receipt.grandTotal })}
                   </TableCell>
                   <TableCell className="text-center hidden lg:table-cell">
@@ -202,11 +156,7 @@ export function ReceiptNoticeTable({ lease }: { lease: Lease }) {
                       .map((method) => t(method))
                       .join(', ')}
                   </TableCell>
-                  <TableCell
-                    className="text-right hidden sm:table-cell"
-                    data-cy="receipt-paid"
-                    data-cy-amount={receipt.payment}
-                  >
+                  <TableCell className="text-right hidden sm:table-cell">
                     {!isNowTerm || receipt.payment > 0
                       ? formatNumber({ value: receipt.payment })
                       : ''}

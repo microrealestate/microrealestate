@@ -2,7 +2,6 @@ import { Collections, formatError, logger } from '@microrealestate/common';
 import { landlordName, PAYMENT_METHODS } from '@microrealestate/shared';
 import moment from 'moment';
 
-// i18n keys, so the document names the method in the landlord's locale.
 const PAYMENT_METHOD_LABELS = {
   transfer: 'Bank transfer',
   card: 'Card',
@@ -12,7 +11,6 @@ const PAYMENT_METHOD_LABELS = {
   other: 'Other'
 };
 
-// A legacy value outside the const array prints as "Other" rather than raw.
 function paymentMethodLabel(type) {
   return PAYMENT_METHODS.includes(type)
     ? PAYMENT_METHOD_LABELS[type]
@@ -54,7 +52,6 @@ export async function getRentsData(params) {
         billingReference: `${moment(rent.term, 'YYYYMMDDHH').format('MM_YY_')}${
           dbTenant.reference
         }`,
-        // The stored order is insertion order; a document reads chronologically.
         payments: [...(rent.payments || [])]
           .sort((a, b) => String(a.date).localeCompare(String(b.date)))
           .map((payment) => ({
@@ -124,10 +121,8 @@ export async function getRentsData(params) {
 export function avoidWeekend(aMoment) {
   const day = aMoment.isoWeekday();
   if (day === 6) {
-    // if saturday shift the due date to friday
     aMoment.subtract(1, 'days');
   } else if (day === 7) {
-    // if sunday shift the due date to friday
     aMoment.subtract(2, 'days');
   }
   return aMoment;

@@ -86,7 +86,6 @@ function UserMenuItems({
       group.withThemeSwitch ||
       (group.withAbout && !!onAbout)
   );
-
   const [personalGroup, ...otherGroups] = groups;
   const themeSwitchInGroup = otherGroups.some((group) => group.withThemeSwitch);
   const aboutInGroup = otherGroups.some((group) => group.withAbout);
@@ -95,8 +94,7 @@ function UserMenuItems({
       item={{
         key: 'about',
         Icon: LuInfo,
-        label: t('About'),
-        dataCy: 'aboutNav'
+        label: t('About')
       }}
       onClick={onAbout}
     />
@@ -136,8 +134,7 @@ function UserMenuItems({
         item={{
           key: 'signout',
           Icon: LuLogOut,
-          label: signOutLabel,
-          dataCy: 'signoutNav'
+          label: signOutLabel
         }}
         onClick={onSignOut}
       />
@@ -208,7 +205,6 @@ export function RightBar({
               variant="ghost"
               className="h-11 gap-2 px-2 data-[state=open]:bg-accent"
               aria-label={t('User menu')}
-              data-cy="orgMenu"
             >
               <UserAvatar user={user} />
               <span className="max-w-48 truncate">{name}</span>
@@ -234,7 +230,6 @@ export function RightBar({
               size="icon"
               className="size-11 rounded-full data-[state=open]:bg-accent"
               aria-label={t('User menu')}
-              data-cy="orgMenu"
             >
               <UserAvatar user={user} />
             </Button>

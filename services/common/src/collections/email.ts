@@ -8,7 +8,6 @@ import Realm from './realm';
 import type { MongooseDocType } from './types';
 
 const EmailSchema = new Schema<Omit<EmailType, '_id'>>({
-  // realmId is optional for the public emails (otp, reset_password)
   realmId: { type: String, ref: Realm },
   templateName: { type: String, enum: [...EMAIL_NAMES], required: true },
   recordId: { type: String, required: true },

@@ -13,51 +13,44 @@ const leftMenuItems = [
     key: 'dashboard',
     labelId: 'Dashboard',
     pathname: '/dashboard',
-    Icon: LuLayoutDashboard,
-    dataCy: 'dashboardNav'
+    Icon: LuLayoutDashboard
   },
   {
     key: 'todo',
     labelId: 'To do',
     pathname: '/todo',
-    Icon: LuListTodo,
-    dataCy: 'todoNav'
+    Icon: LuListTodo
   },
   {
     key: 'rents',
     labelId: 'Rents',
     pathname: '/rents',
     subPathnames: ['/payment/[tenantId]/[...param]'],
-    Icon: BsReceipt,
-    dataCy: 'rentsNav'
+    Icon: BsReceipt
   },
   {
     key: 'properties',
     labelId: 'Properties',
     pathname: '/properties',
-    Icon: LuKeyRound,
-    dataCy: 'propertiesNav'
+    Icon: LuKeyRound
   },
   {
     key: 'tenants',
     labelId: 'Tenants',
     pathname: '/tenants',
-    Icon: LuCircleUser,
-    dataCy: 'tenantsNav'
+    Icon: LuCircleUser
   },
   {
     key: 'contracts',
     labelId: 'Contracts',
     pathname: '/settings/contracts',
-    Icon: RiContractLine,
-    dataCy: 'contractsNav'
+    Icon: RiContractLine
   },
   {
     key: 'rentalactivity',
     labelId: 'Rental activity',
     pathname: '/rentalactivity/[year]',
-    Icon: LuWallet,
-    dataCy: 'rentalActivityNav'
+    Icon: LuWallet
   }
 ];
 

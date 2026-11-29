@@ -4,7 +4,6 @@ export default function useScroll() {
 
     const restore = () => {
       window.scrollTo(0, y);
-      // Stop once scroll actually worked
       if (window.scrollY >= y || attempts > 10) {
         return;
       }

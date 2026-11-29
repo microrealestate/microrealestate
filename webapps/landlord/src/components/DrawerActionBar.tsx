@@ -3,18 +3,13 @@ import type { ReactNode } from 'react';
 
 export default function DrawerActionBar({
   children,
-  className,
-  dataCy
+  className
 }: {
   children: ReactNode;
   className?: string;
-  dataCy?: string;
 }) {
   return (
-    <div
-      className="mt-auto border-t pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
-      data-cy={dataCy}
-    >
+    <div className="mt-auto border-t pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
       <div
         className={cn(
           'mx-auto flex w-full max-w-(--breakpoint-lg) items-center gap-2 px-4 md:justify-end md:px-8',

@@ -24,6 +24,14 @@ interface DashboardCardProps {
   contentClassName?: string;
 }
 
+export function DashboardCardEmpty({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex size-full items-center justify-center py-8 text-center text-sm font-normal text-muted-foreground">
+      {children}
+    </div>
+  );
+}
+
 export function DashboardCard({
   Icon,
   title,
@@ -36,7 +44,14 @@ export function DashboardCard({
   loadingContent
 }: DashboardCardProps) {
   return (
-    <Card className={cn('@container/card flex flex-col size-full', className)}>
+    <Card
+      className={cn(
+        '@container/card flex flex-col size-full',
+        onClick &&
+          'relative transition-colors hover:bg-accent hover:text-accent-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring',
+        className
+      )}
+    >
       <CardHeader>
         <CardTitle className="flex items-center justify-between gap-2 font-normal text-sm">
           <span className="min-w-0 wrap-break-word hyphens-auto">{title}</span>
@@ -51,15 +66,16 @@ export function DashboardCard({
           contentClassName
         )}
       >
-        <div className="w-full h-full min-w-0">
+        <div className="size-full min-w-0">
           {loading
-            ? loadingContent || <Skeleton className="h-8 w-16 rounded" />
+            ? loadingContent || <Skeleton className="h-8 w-16 rounded-md" />
             : renderContent?.()}
         </div>
         {onClick ? (
           <Button
             variant="ghost"
-            className=" rounded-full shadow-none border-none p-0 m-0 size-8"
+            aria-label={typeof title === 'string' ? title : undefined}
+            className="m-0 size-8 self-center rounded-full border-none p-0 shadow-none after:absolute after:inset-0 focus-visible:ring-0 hover:bg-transparent"
             onClick={onClick}
           >
             <LuCircleArrowRight className="size-8 text-primary" />

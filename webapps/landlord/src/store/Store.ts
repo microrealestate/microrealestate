@@ -40,7 +40,7 @@ export default class Store {
 
   reset() {
     this.user = new User(this);
-    this.organization = new Organization(this);
+    this.organization = new Organization();
     this.lease = new Lease();
     this.rent = new Rent();
     this.tenant = new Tenant();

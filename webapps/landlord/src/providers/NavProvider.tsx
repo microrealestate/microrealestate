@@ -115,7 +115,6 @@ export default function NavProvider({ children }: PropsWithChildren) {
         if (saved) {
           isRestoring.current = true;
           scrollY(saved);
-          // Allow some time for the content to settle before enabling scroll saving again
           setTimeout(() => {
             isRestoring.current = false;
           }, 1000);

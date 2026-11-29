@@ -35,8 +35,6 @@ const AccountSchema = new Schema<Omit<AccountType, '_id'>>({
 
 export type AccountDocType = MongooseDocType<AccountType>;
 
-// lowercase email
-// hash user password before saving into database
 AccountSchema.pre('save', function (this: AccountDocType, next) {
   if (!this.createdDate) {
     this.createdDate = DateFormat.now();

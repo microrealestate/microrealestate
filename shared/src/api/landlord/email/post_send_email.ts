@@ -7,8 +7,8 @@ export type RequestBody = {
   document: RentEmailName;
   tenantIds: string[];
   terms?: number[];
-  year: string;
-  month: string;
+  year?: string;
+  month?: string;
 };
 
 export type ResponseBody = Array<{

@@ -5,6 +5,5 @@ export interface AccountType {
   email: string;
   password: string;
   mustChangePassword?: boolean;
-  /** Sortable date string YYYY-MM-DDTHH:mm. */
   createdDate?: string;
 }

@@ -1,6 +1,4 @@
 import { Input } from '@microrealestate/commonui/components/ui/input';
-// Side-effect import: the package augments `@tiptap/core` with `setFontSize`,
-// and the augmentation is only in scope once the module is part of the program.
 import '@tiptap/extension-text-style';
 import { type Editor, useEditorState } from '@tiptap/react';
 import { useTranslations } from 'next-intl';
@@ -8,10 +6,6 @@ import { useState } from 'react';
 import { LuAArrowDown, LuAArrowUp } from 'react-icons/lu';
 import { ToolbarButton, ToolbarGroup } from './ToolbarPrimitives';
 
-// Sizes are points, never pixels. The editor is a physical-paper model — the
-// sheet is sized in mm and `richtexteditor.css` sets the base as `11pt` — so a
-// point value prints at the size it shows on screen, which is the whole point
-// of the control.
 const FONT_SIZES = [
   8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72
 ] as const;
@@ -48,9 +42,7 @@ function resolveFontSizePt(editor: Editor): number {
         return Math.round(px * PT_PER_PX);
       }
     }
-  } catch {
-    // domAtPos throws while the view is being torn down; the default is fine.
-  }
+  } catch {}
   return DEFAULT_FONT_SIZE_PT;
 }
 

@@ -6,13 +6,11 @@ import { LuCoffee } from 'react-icons/lu';
 export default function SponsorLink({
   className,
   label,
-  compact = false,
-  dataCy = 'sponsorLink'
+  compact = false
 }: {
   className?: string;
   label?: string;
   compact?: boolean;
-  dataCy?: string;
 }) {
   const t = useTranslations('common');
 
@@ -22,7 +20,6 @@ export default function SponsorLink({
         href={SPONSOR_URL}
         target="_blank"
         rel="noreferrer noopener"
-        data-cy={dataCy}
         className={cn(
           'group flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
           className
@@ -39,7 +36,6 @@ export default function SponsorLink({
       href={SPONSOR_URL}
       target="_blank"
       rel="noreferrer noopener"
-      data-cy={dataCy}
       className={cn(
         'group flex items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors hover:bg-accent hover:border-primary',
         className

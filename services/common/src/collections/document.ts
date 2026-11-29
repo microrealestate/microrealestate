@@ -17,11 +17,11 @@ const DocumentSchema = new Schema<Omit<DocumentType, '_id'>>({
   type: { type: String, enum: ['text', 'file'], required: true },
   name: { type: String, required: true },
   description: String,
-  mimeType: String, // used only when type === "file"
-  expiryDate: String, // used only when type === "file"
-  contents: Object, // used only when type === "text"
-  html: String, // used only when type === "text"
-  url: String, // used only when type === "file"
+  mimeType: String,
+  expiryDate: String,
+  contents: Object,
+  html: String,
+  url: String,
   folder: String,
   createdDate: String,
   updatedDate: String,

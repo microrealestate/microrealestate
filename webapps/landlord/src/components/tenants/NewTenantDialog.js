@@ -12,7 +12,7 @@ import { useRef, useState } from 'react';
 import * as Yup from 'yup';
 import { useRouter } from '@/i18n/navigation';
 import { useStore } from '@/providers/StoreProvider';
-import { fetchTenants, QueryKeys } from '@/utils/restcalls';
+import { fetchLeases, fetchTenants, QueryKeys } from '@/utils/restcalls';
 import ResponsiveDialog from '../ResponsiveDialog';
 
 const validationSchema = Yup.object().shape({
@@ -43,6 +43,12 @@ export default function NewTenantDialog({ open, setOpen }) {
     queryFn: () => fetchTenants(store),
     refetchOnMount: 'always',
     retry: 3,
+    enabled: !!open
+  });
+
+  const leasesQuery = useQuery({
+    queryKey: [QueryKeys.LEASES],
+    queryFn: () => fetchLeases(store),
     enabled: !!open
   });
 
@@ -84,13 +90,13 @@ export default function NewTenantDialog({ open, setOpen }) {
         };
 
         if (originalTenant.lease) {
-          const lease = store.lease.items.find(
+          const lease = leasesQuery.data?.find(
             ({ _id }) => _id === originalTenant.lease._id
           );
-          if (lease.numberOfTerms && lease.timeRange) {
+          if (lease?.numberOfTerms && lease.rentFrequency) {
             const newEndDate = moment()
               .startOf('day')
-              .add(moment.duration(lease.numberOfTerms, lease.timeRange))
+              .add(moment.duration(lease.numberOfTerms, lease.rentFrequency))
               .subtract(1, 'second');
             tenant.endDate = newEndDate;
           } else {
@@ -126,7 +132,6 @@ export default function NewTenantDialog({ open, setOpen }) {
 
   const tenants =
     tenantsQuery.data
-      // remove duplicates from tenant list
       ?.filter((tenant, index, tenants) => {
         return (
           tenants.findIndex(
@@ -134,7 +139,6 @@ export default function NewTenantDialog({ open, setOpen }) {
           ) === index
         );
       })
-      // transform to use it in select field
       .map(({ _id, name }) => {
         return { id: _id, label: name, value: _id };
       }) || [];
@@ -162,7 +166,6 @@ export default function NewTenantDialog({ open, setOpen }) {
                       name="isCopyFrom"
                       label={t('Copy from an existing tenant')}
                       aria-label={t('Copy from an existing tenant')}
-                      dataCy="copyFromExistingTenant"
                     />
                     {values.isCopyFrom ? (
                       <SelectField
@@ -183,10 +186,7 @@ export default function NewTenantDialog({ open, setOpen }) {
           <Button variant="outline" onClick={handleClose}>
             {t('Cancel')}
           </Button>
-          <Button
-            onClick={() => formRef.current.submitForm()}
-            data-cy="submitTenant"
-          >
+          <Button onClick={() => formRef.current.submitForm()}>
             {t('Add')}
           </Button>
         </>

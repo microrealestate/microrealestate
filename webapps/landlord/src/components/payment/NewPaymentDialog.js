@@ -67,7 +67,7 @@ export default function NewPaymentDialog({
 
   return (
     <Drawer open={open} onOpenChange={setOpen}>
-      <DrawerContent fullScreen data-cy="newPaymentDialog">
+      <DrawerContent fullScreen>
         <DrawerHeader className="mx-auto w-full max-w-(--breakpoint-lg) text-lg md:text-xl font-semibold leading-none tracking-tight px-4">
           <DrawerTitle>{t('Record payment')}</DrawerTitle>
         </DrawerHeader>
@@ -92,7 +92,6 @@ export default function NewPaymentDialog({
             {t('Cancel')}
           </Button>
           <Button
-            data-cy="savePayment"
             onClick={handleSave}
             disabled={!!selectedRent?.occupant === false}
           >

@@ -125,8 +125,6 @@ function UploadFileList({ disabled }) {
       url: doc.url || ''
     });
     if (status !== 200) {
-      // Throw so UploadDialog keeps itself open for retry instead of closing
-      // on an uploaded-but-unsaved (orphaned) file.
       throw new Error('Failed to save document');
     }
   };

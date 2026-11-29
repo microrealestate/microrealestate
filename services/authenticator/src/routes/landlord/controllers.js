@@ -47,13 +47,11 @@ export const signUp = Middlewares.asyncWrapper(async (req, res) => {
     });
   } catch (error) {
     if (error?.code === 11000) {
-      // lost the race against a concurrent first signup
       throw new ServiceError('signup is closed', 403);
     }
     throw error;
   }
 
-  // the owner signs in, signup does not open a session
   res.sendStatus(201);
 });
 
@@ -106,8 +104,6 @@ export const refreshToken = Middlewares.asyncWrapper(async (req, res) => {
     throw new ServiceError('invalid credentials', 403);
   }
 
-  // the account may have been removed since the token was issued, a revoked
-  // collaborator must not be able to keep refreshing their session
   const dbAccount = await Collections.Account.findOne({
     email: account.email.toLowerCase()
   }).lean();
@@ -158,7 +154,6 @@ export const getSession = Middlewares.asyncWrapper(async (req, res) => {
     }
   } catch (exc) {
     logger.error(formatError(exc));
-    // covers keys written before they had a TTL
     await Utils.clearTokens(refreshToken);
     throw new ServiceError('invalid session', 401);
   }
@@ -177,7 +172,6 @@ export const getSession = Middlewares.asyncWrapper(async (req, res) => {
     throw new ServiceError('invalid session', 401);
   }
 
-  // organization where user is a member
   const organization = await Collections.Realm.findOne({
     $or: [
       { 'member1.email': email.toLowerCase() },
@@ -232,19 +226,16 @@ export const forgotPassword = Middlewares.asyncWrapper(async (req, res) => {
     logger.error('missing email field');
     throw new ServiceError('missing fields', 422);
   }
-  // check if user exists
   const account = await Collections.Account.findOne({
     email: email.toLowerCase()
   });
   if (account) {
-    // generate reset token valid for one hour
     const token = jwt.sign({ email }, RESET_TOKEN_SECRET, {
       expiresIn: '1h'
     });
     await Service.getInstance().redisClient.set(token, email);
     await Service.getInstance().redisClient.expire(token, 60 * 60);
 
-    // send email
     try {
       await axios.post(
         `${EMAILER_URL}/resetpassword`,
@@ -344,7 +335,6 @@ export const changePassword = Middlewares.asyncWrapper(async (req, res) => {
   account.mustChangePassword = false;
   await account.save();
 
-  // revoke the session the password was changed from, the user has to sign in again
   const refreshToken = req.cookies.refreshToken;
   if (refreshToken) {
     await Utils.clearTokens(refreshToken);
@@ -354,7 +344,6 @@ export const changePassword = Middlewares.asyncWrapper(async (req, res) => {
   res.sendStatus(200);
 });
 
-// unambiguous alphabet: no I/l/1, no O/0
 const TEMPORARY_PASSWORD_LENGTH = 16;
 const LOWERCASE = 'abcdefghijkmnopqrstuvwxyz';
 const UPPERCASE = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -364,11 +353,6 @@ function pickChar(alphabet) {
   return alphabet[crypto.randomInt(alphabet.length)];
 }
 
-/**
- * Generates the one-time password a provisioned collaborator signs in with.
- * One character of each class up front so the result always satisfies
- * isStrongPassword, then shuffled so their position carries no information.
- */
 function generateTemporaryPassword() {
   const every = LOWERCASE + UPPERCASE + DIGITS;
   const chars = [pickChar(LOWERCASE), pickChar(UPPERCASE), pickChar(DIGITS)];
@@ -382,12 +366,6 @@ function generateTemporaryPassword() {
   return chars.join('');
 }
 
-/**
- * Loads the organization the caller belongs to and asserts they own it. Only
- * member1 may provision or revoke a collaborator. The lookup is filtered on the
- * caller rather than taking the first realm, so a database left over from a
- * multi-organization install resolves the same realm the caller signed in to.
- */
 async function getOwnedRealm(callerEmail) {
   const realm = await Collections.Realm.findOne({
     $or: [{ 'member1.email': callerEmail }, { 'member2.email': callerEmail }]
@@ -424,8 +402,6 @@ export const provisionMember = Middlewares.asyncWrapper(async (req, res) => {
   const memberEmail = email.trim().toLowerCase();
   const realm = await getOwnedRealm(callerEmail);
 
-  // the email must already occupy a member slot: provisioning can never
-  // create an account for an address the organization does not know
   if (!realmMemberEmails(realm).includes(memberEmail)) {
     throw new ServiceError('not a member of the organization', 422);
   }
@@ -465,8 +441,6 @@ export const deleteMember = Middlewares.asyncWrapper(async (req, res) => {
 
   const realm = await getOwnedRealm(callerEmail);
 
-  // the organization must release the slot first, otherwise it would point
-  // at an account that no longer exists
   if (realmMemberEmails(realm).includes(memberEmail)) {
     throw new ServiceError('still a member of the organization', 422);
   }

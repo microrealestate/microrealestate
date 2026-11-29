@@ -1,6 +1,7 @@
-import type { MonthRent } from './types';
+import moment from 'moment';
+import type { MonthRent, PagePeriod } from './types';
 
-export type RentSortKey = 'tenant' | 'left' | 'status';
+export type RentSortKey = 'tenant' | 'due' | 'left';
 export type RentSort = { key: RentSortKey; direction: 1 | -1 };
 
 export const DEFAULT_RENT_SORT: RentSort = { key: 'left', direction: -1 };
@@ -9,8 +10,12 @@ export function leftToPay(rent: MonthRent) {
   return -rent.newBalance;
 }
 
-export function isCredit(rent: MonthRent) {
-  return leftToPay(rent) < 0;
+export function showsPeriod(rent: MonthRent, { unit, from, to }: PagePeriod) {
+  const term = moment(String(rent.term), 'YYYYMMDDHH');
+  return !(
+    rent.occupant.rentFrequency === unit &&
+    term.isBetween(from, to, undefined, '[]')
+  );
 }
 
 export function paidPercent(rent: MonthRent) {
@@ -36,24 +41,18 @@ export function rentStatus(rent: MonthRent): RentStatusValue {
   ) {
     return rent.status;
   }
-  // The API leaves a future month not paid yet without a status
   return 'upcoming';
 }
-
-const STATUS_ORDER: Record<RentStatusValue, number> = {
-  notpaid: 0,
-  partiallypaid: 1,
-  upcoming: 2,
-  paid: 3
-};
 
 export function sortRents(rents: MonthRent[], { key, direction }: RentSort) {
   const value = (rent: MonthRent): string | number => {
     switch (key) {
       case 'tenant':
         return (rent.occupant.name ?? '').toLowerCase();
-      case 'status':
-        return STATUS_ORDER[rentStatus(rent)];
+      case 'due':
+        return rent.dueDate
+          ? moment(rent.dueDate).valueOf()
+          : moment(String(rent.term), 'YYYYMMDDHH').valueOf();
       default:
         return leftToPay(rent);
     }

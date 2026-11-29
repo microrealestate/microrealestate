@@ -7,7 +7,7 @@
     "build": "yarn assets && next build --no-lint --turbopack",
     "assets": "node ../commonui/scripts/copy-assets.ts .",
     "start": "next start",
-    "generateStrings": "node scripts/extractlocalizedstrings.js",
+    "generateStrings": "yarn run -T strings --only tenant",
     "tsc": "tsc --noEmit"
   },
   "dependencies": {

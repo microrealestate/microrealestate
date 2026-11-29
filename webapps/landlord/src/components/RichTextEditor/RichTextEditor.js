@@ -110,8 +110,6 @@ const RichTextEditor = ({
         editor
           .chain()
           .setContent(contents, { emitUpdate: false })
-          // `setContent` replaces the content of the doc node, not the node
-          // itself, so the stored page setup has to be reapplied explicitly.
           .setPageSetup(normalizePageSetup(contents.attrs))
           .setMeta('addToHistory', false)
           .run();

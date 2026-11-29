@@ -15,7 +15,6 @@ import {
 import { useMediaQuery } from 'usehooks-ts';
 
 type ToasterProps = React.ComponentProps<typeof Sonner> & {
-  /** Accessible name of the close button, in the user's language */
   closeLabel?: string;
 };
 
@@ -26,7 +25,6 @@ const iconClassName = 'size-5 shrink-0';
 
 const Toaster = ({ closeLabel, ...props }: ToasterProps) => {
   const { theme = 'system' } = useTheme();
-  // Phones keep the bottom free for the page action dock and selection bar
   const isDesktop = useMediaQuery('(min-width: 768px)');
 
   return (
@@ -57,7 +55,7 @@ const Toaster = ({ closeLabel, ...props }: ToasterProps) => {
           warning: 'border-l-warning [&_[data-icon]]:text-warning',
           info: 'border-l-primary [&_[data-icon]]:text-primary',
           closeButton:
-            'absolute top-2 right-2 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            'absolute top-2 right-2 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
           actionButton:
             'ml-auto shrink-0 rounded-md bg-primary px-2 py-1 text-xs font-medium text-primary-foreground',
           cancelButton:
@@ -69,11 +67,6 @@ const Toaster = ({ closeLabel, ...props }: ToasterProps) => {
   );
 };
 
-/**
- * Sonner's `toast` with the app's error behaviour: errors stay longer, get a
- * close button, and the same message updates the toast already shown instead
- * of stacking a copy (screens that toast a failed query on every render).
- */
 const toast = Object.assign(
   (...args: Parameters<typeof sonnerToast>) => sonnerToast(...args),
   sonnerToast,

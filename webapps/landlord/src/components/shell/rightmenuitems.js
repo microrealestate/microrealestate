@@ -15,8 +15,7 @@ const rightMenuGroups = [
         key: 'account',
         Icon: LuUser,
         labelId: 'My profile',
-        pathname: '/settings/account',
-        dataCy: 'accountNav'
+        pathname: '/settings/account'
       }
     ]
   },
@@ -28,22 +27,19 @@ const rightMenuGroups = [
         key: 'landlord',
         Icon: LuCrown,
         labelId: 'Landlord details',
-        pathname: '/settings/landlord',
-        dataCy: 'landlordNav'
+        pathname: '/settings/landlord'
       },
       {
         key: 'billing',
         Icon: LuCoins,
         labelId: 'Billing',
-        pathname: '/settings/billing',
-        dataCy: 'billingNav'
+        pathname: '/settings/billing'
       },
       {
         key: 'access',
         Icon: LuUsers,
         labelId: 'Team members',
-        pathname: '/settings/access',
-        dataCy: 'accessNav'
+        pathname: '/settings/access'
       }
     ]
   },
@@ -57,15 +53,13 @@ const rightMenuGroups = [
         key: 'webserver',
         Icon: LuGlobe,
         labelId: 'Web server',
-        pathname: '/settings/webserver',
-        dataCy: 'webServerNav'
+        pathname: '/settings/webserver'
       },
       {
         key: 'email',
         Icon: LuMail,
         labelId: 'Email service',
-        pathname: '/settings/email',
-        dataCy: 'emailNav'
+        pathname: '/settings/email'
       }
     ]
   }

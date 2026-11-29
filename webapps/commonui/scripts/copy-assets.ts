@@ -10,7 +10,6 @@ const target = path.join(appDir, 'public');
 
 fs.cpSync(source, target, { recursive: true, force: true });
 
-// The service worker cache name changes whenever any copied file changes.
 const hash = crypto.createHash('sha256');
 const files = fs
   .readdirSync(source, { recursive: true, encoding: 'utf8' })

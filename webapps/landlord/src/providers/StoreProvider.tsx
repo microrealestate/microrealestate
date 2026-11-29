@@ -7,7 +7,6 @@ import Store from '@/store/Store';
 
 enableStaticRendering(typeof window === 'undefined');
 
-// Let the context default to null but type it as `Store | null`
 const StoreContext = createContext<Store | null>(null);
 
 export default function StoreProvider({ children }: PropsWithChildren) {

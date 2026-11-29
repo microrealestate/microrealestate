@@ -27,12 +27,8 @@ export type PageAction = {
   hidden?: boolean;
   primary?: boolean;
   destructive?: boolean;
-  dataCy?: string;
 };
 
-/**
- * Visible actions: `primary` first, then the rest in declared order, destructive last
- */
 function orderActions(actions: PageAction[]) {
   const visible = actions.filter(({ hidden }) => !hidden);
   return [
@@ -44,10 +40,6 @@ function orderActions(actions: PageAction[]) {
 
 function runnable(action: PageAction) {
   return action.loading ? undefined : action.onClick;
-}
-
-function mobileDataCy(dataCy?: string) {
-  return dataCy ? `${dataCy}-mobile` : undefined;
 }
 
 function ActionIcon({ action }: { action: PageAction }) {
@@ -62,7 +54,6 @@ function DesktopTile({ action }: { action: PageAction }) {
       onClick={runnable(action)}
       disabled={action.disabled}
       aria-busy={action.loading || undefined}
-      data-cy={action.dataCy}
       className={cn(
         'flex h-auto min-h-20 w-full min-w-32 flex-col items-center justify-center gap-1.5 rounded-xl border bg-card shadow-sm [&_svg]:size-6',
         action.destructive && 'text-destructive'
@@ -94,7 +85,6 @@ function MobileSingleAction({ action }: { action: PageAction }) {
         onClick={runnable(action)}
         disabled={action.disabled}
         aria-busy={action.loading || undefined}
-        data-cy={mobileDataCy(action.dataCy)}
       >
         <ActionIcon action={action} />
         {action.label}
@@ -110,7 +100,6 @@ type MobileTabProps = {
   disabled?: boolean;
   busy?: boolean;
   className?: string;
-  dataCy?: string;
   ariaLabel?: string;
   ariaExpanded?: boolean;
 };
@@ -122,7 +111,6 @@ function MobileTab({
   disabled,
   busy,
   className,
-  dataCy,
   ariaLabel,
   ariaExpanded
 }: MobileTabProps) {
@@ -138,7 +126,6 @@ function MobileTab({
       aria-busy={busy || undefined}
       aria-label={ariaLabel}
       aria-expanded={ariaExpanded}
-      data-cy={dataCy}
     >
       {icon}
       <span className="w-full truncate text-center text-[11px] leading-tight">
@@ -157,13 +144,8 @@ function DockTab({ action }: { action: PageAction }) {
       disabled={action.disabled}
       busy={action.loading}
       className="font-medium"
-      dataCy={mobileDataCy(action.dataCy)}
     />
   );
-}
-
-function sheetDataCy(dataCy?: string) {
-  return dataCy ? `${dataCy}-sheet` : undefined;
 }
 
 function SheetRow({
@@ -178,13 +160,12 @@ function SheetRow({
       <Button
         variant="ghost"
         className={cn(
-          'h-auto min-h-14 w-full justify-start gap-3 whitespace-normal rounded-[14px] px-2 py-2 text-left text-base font-medium [&_svg]:size-5',
+          'h-auto min-h-14 w-full justify-start gap-3 whitespace-normal rounded-[14px] p-2 text-left text-base font-medium [&_svg]:size-5',
           action.destructive && 'text-destructive hover:text-destructive'
         )}
         onClick={onClick}
         disabled={action.disabled}
         aria-busy={action.loading || undefined}
-        data-cy={sheetDataCy(action.dataCy)}
       >
         <span
           className={cn(
@@ -294,7 +275,6 @@ function MobileDock({ actions }: { actions: PageAction[] }) {
             className="font-semibold text-primary hover:text-primary"
             ariaLabel={t('More actions')}
             ariaExpanded={open}
-            dataCy="moreActions-mobile"
           />
         ) : null}
       </nav>
@@ -318,7 +298,6 @@ function MobileMoreOnly({ actions }: { actions: PageAction[] }) {
           className="h-13 w-full gap-2 rounded-[14px] px-4 text-base font-semibold [&_svg]:size-5.5"
           onClick={() => setOpen(true)}
           aria-expanded={open}
-          data-cy="moreActions-mobile"
         >
           <LuEllipsis />
           {t('More actions')}

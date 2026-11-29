@@ -13,9 +13,6 @@ export function canContain(
   return PROPERTY_KIND_CHILDREN[parentKind]?.includes(childKind) ?? false;
 }
 
-/**
- * one key per label, shared by every property: "Année de construction" -> "annee_de_construction"
- */
 export function customFieldKey(label: string): string {
   return label
     .normalize('NFD')

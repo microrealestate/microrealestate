@@ -10,9 +10,6 @@ import { useTranslations } from 'next-intl';
 
 type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
-// Values are strings because Radix Select is a string API. Labels are written
-// out one by one rather than built from the level so
-// `scripts/extractlocalizedstrings.js` can harvest them.
 const BLOCK_STYLES = [
   { level: 0, label: 'Normal', preview: '' },
   { level: 1, label: 'Heading 1', preview: 'text-xl font-semibold' },

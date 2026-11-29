@@ -7,7 +7,6 @@ import {
 
 export type LandlordData = ReturnType<typeof toLandlordData>;
 
-// The realm, plus the flags and names the templates need precomputed
 export function toLandlordData(realm: RealmType) {
   const name = landlordName(realm);
   const hasCompanyInfo = !!realm.companyInfo;
@@ -28,7 +27,6 @@ export function toLandlordData(realm: RealmType) {
   };
 }
 
-// An absolute link into the app, on the domain configured for the organization
 export function appUrl(realm: RealmType, pathname: string): string {
   if (!realm.webServer?.domain) {
     throw new ServiceError('missing domain', 422);

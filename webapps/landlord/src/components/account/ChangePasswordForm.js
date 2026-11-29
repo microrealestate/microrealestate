@@ -38,7 +38,6 @@ function ChangePasswordForm() {
       );
 
       if (status === 200) {
-        // the server already revoked the session, this clears the client state
         await store.user.signOut();
         router.push('/signin');
         return;
@@ -95,7 +94,6 @@ function ChangePasswordForm() {
           name="currentPassword"
           type="password"
           autoComplete="current-password"
-          data-cy="currentPassword"
         />
         <TextField
           id="newPassword"
@@ -104,7 +102,6 @@ function ChangePasswordForm() {
           type="password"
           autoComplete="new-password"
           description={t(PASSWORD_HELP)}
-          data-cy="newPassword"
         />
         <TextField
           id="confirmationPassword"
@@ -112,7 +109,6 @@ function ChangePasswordForm() {
           name="confirmationPassword"
           type="password"
           autoComplete="new-password"
-          data-cy="confirmationPassword"
         />
         <SubmitButton label={t('Change password')} />
       </Form>

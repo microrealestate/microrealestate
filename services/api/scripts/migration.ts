@@ -341,12 +341,10 @@ async function migrateMembersToSlots() {
     const doc = await cursor.next();
     if (!doc) continue;
     total++;
-    // already migrated
     if (doc.member1) continue;
     const members = doc.members;
     if (!Array.isArray(members) || !members.length) continue;
 
-    // administrators first, they are the ones who kept their access
     const sorted = [...members].sort((m1, m2) => {
       const admin1 = m1?.role === 'administrator' ? 0 : 1;
       const admin2 = m2?.role === 'administrator' ? 0 : 1;
@@ -402,13 +400,11 @@ async function migrateThirdPartiesEmailService() {
         encryption: 'starttls',
         authentication: true,
         username: gmail.email,
-        password: gmail.appPassword, // ciphertext, moved as-is
+        password: gmail.appPassword,
         fromEmail: gmail.fromEmail,
         replyToEmail: gmail.replyToEmail
       };
     } else if (smtp?.selected === false) {
-      // Dropped, not just unflagged: a server is what activates the config now, so the
-      // leftover fields would silently turn on a config that was never in use.
       (tp as { smtp?: unknown }).smtp = null;
     } else if (smtp) {
       delete smtp.selected;
@@ -666,7 +662,6 @@ async function migrateAvailableForRent() {
     `migrated ${result.modifiedCount} properties with availableForRent=true`
   );
 
-  // Lease lines embed a copy of the property, validated by the same schema.
   const missingFlag = {
     'line.property': { $type: 'object' },
     'line.property.availableForRent': { $not: { $type: 'bool' } }
@@ -711,7 +706,6 @@ export function accessDetailsToCustomFields(
   });
 }
 
-// runs at every api start: a field with the same key is updated, never duplicated
 export function mergeAccessDetails(
   existing: PropertyCustomField[],
   converted: PropertyCustomField[]
@@ -774,8 +768,6 @@ async function migratePropertyAccessDetails() {
     `migrated ${migrated} properties with phone or door code to custom fields`
   );
 
-  // Lease lines embed a copy of the property; nothing reads these two fields
-  // there (documents read the live unit), so they are only removed.
   const leases = await db.collection('occupants').updateMany(
     {
       $or: [
@@ -801,7 +793,6 @@ const ACCESS_DETAIL_MARKERS = {
   digicode: '{{properties.list.[0].digicode}}'
 } as const;
 
-// html and JSON contents both hold the marker verbatim
 export function rewriteAccessMarkers(text: string, locale?: string): string {
   const labels =
     ACCESS_DETAIL_LABELS[locale as Locale] ?? ACCESS_DETAIL_LABELS.en;
@@ -828,7 +819,6 @@ async function migrateTemplateAccessMarkers() {
     realms.map(({ _id, locale }) => [String(_id), locale as string])
   );
 
-  // a marker can sit in `contents` alone; write only what changed
   const templates = db.collection('templates');
   const cursor = templates.find({ type: 'text' });
   let migrated = 0;
@@ -863,8 +853,6 @@ export default async function migratedb() {
   let failure = false;
   let db: MongoClient | undefined;
   try {
-    // init db connection when running as a script
-    // otherwise the connection is managed by the service
     if (isRunningAsScript()) {
       logger.info('Connecting to database...');
       db = MongoClient.getInstance(new EnvironmentConfig());
@@ -895,7 +883,6 @@ export default async function migratedb() {
     failure = true;
   } finally {
     if (isRunningAsScript()) {
-      // disconnect db and exit process when running as a script
       if (db) {
         try {
           await db.disconnect();
@@ -914,7 +901,6 @@ function isRunningAsScript() {
   return __filename === process.argv[1];
 }
 
-// run this block only when running as a script
 if (isRunningAsScript()) {
   migratedb();
 }

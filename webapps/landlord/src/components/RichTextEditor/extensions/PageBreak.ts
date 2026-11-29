@@ -16,9 +16,6 @@ const PageBreak = Node.create({
   draggable: false,
 
   parseHTML() {
-    // Derived from `this.name` so the selector cannot drift from what
-    // `renderHTML` writes — they were kebab/camel mismatched, which made this
-    // rule unable to match its own output.
     return [{ tag: `div[data-type="${this.name}"]` }];
   },
 

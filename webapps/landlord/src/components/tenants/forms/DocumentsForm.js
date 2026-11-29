@@ -25,9 +25,7 @@ export default function DocumentsForm({ onSubmit, readOnly }) {
       </Section>
 
       {store.tenant.selected.stepperMode && (
-        <Button onClick={handleNext} data-cy="submit">
-          {t('Save')}
-        </Button>
+        <Button onClick={handleNext}>{t('Save')}</Button>
       )}
     </>
   );

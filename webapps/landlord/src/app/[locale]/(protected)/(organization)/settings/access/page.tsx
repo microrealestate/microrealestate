@@ -26,16 +26,12 @@ function AccessSettings() {
       description={t('Give other people access to your rentals.')}
       intro={
         !isLoading && !isOwner ? (
-          <p
-            className="text-sm text-muted-foreground"
-            data-cy="membersReadOnly"
-          >
+          <p className="text-sm text-muted-foreground">
             {t('Only the organization owner can manage collaborators')}
           </p>
         ) : null
       }
       loading={isLoading}
-      dataCy="accessPage"
     >
       <Card>
         <CardContent className="pt-6">

@@ -15,11 +15,8 @@ export default function routes(): express.Router {
   const router = express.Router();
 
   router.use(
-    // protect the api access by checking the access token
     Middlewares.needAccessToken(ACCESS_TOKEN_SECRET),
-    // update req with the organization resolved from the access token
     Middlewares.checkOrganization(),
-    // forbid access to tenant
     Middlewares.onlyCallers(['landlord'])
   );
 
@@ -47,19 +44,15 @@ export default function routes(): express.Router {
     Middlewares.asyncWrapper(dashboardManager.occupancyRate)
   );
   dashboardRouter.get(
-    '/revenues/breakdown/:year',
+    '/revenues/breakdown',
     Middlewares.asyncWrapper(dashboardManager.revenuesBreakdown)
   );
   dashboardRouter.get(
-    '/revenues/:year',
-    Middlewares.asyncWrapper(dashboardManager.totalYearRevenues)
+    '/revenues',
+    Middlewares.asyncWrapper(dashboardManager.revenues)
   );
   dashboardRouter.get(
-    '/revenues/:year/:month',
-    Middlewares.asyncWrapper(dashboardManager.monthRevenues)
-  );
-  dashboardRouter.get(
-    '/rents/top-unpaid/:year/:month',
+    '/rents/top-unpaid',
     Middlewares.asyncWrapper(dashboardManager.topUnpaid)
   );
   dashboardRouter.get(
@@ -103,7 +96,7 @@ export default function routes(): express.Router {
     '/tenant/:id/:term',
     Middlewares.asyncWrapper(rentManager.rentOfOccupantByTerm)
   );
-  rentsRouter.get('/:year/:month', Middlewares.asyncWrapper(rentManager.all));
+  rentsRouter.get('/', Middlewares.asyncWrapper(rentManager.list));
   router.use('/rents', rentsRouter);
 
   const propertiesRouter = express.Router();

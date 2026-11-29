@@ -46,7 +46,7 @@ function Row({
     <div
       className={cn(
         rowClass,
-        '-ml-1 rounded-sm bg-primary pl-1 pr-1 font-medium text-primary-foreground'
+        '-ml-1 rounded-sm bg-primary px-1 font-medium text-primary-foreground'
       )}
       aria-current="page"
     >
@@ -55,7 +55,10 @@ function Row({
   ) : (
     <Link
       href={href}
-      className={cn(rowClass, '-ml-1 rounded-sm pl-1 pr-1 hover:bg-primary/10')}
+      className={cn(
+        rowClass,
+        '-ml-1 rounded-sm px-1 hover:bg-accent hover:text-accent-foreground'
+      )}
     >
       {content}
     </Link>
@@ -73,8 +76,6 @@ const PropertyOverviewCard = observer(function PropertyOverviewCard() {
 
   const propertyId = property?._id;
   const unitCount = units.length;
-  // bring the current property into view inside the bounded list only, never
-  // by scrolling the page; again once the other properties are loaded
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-run when the property or the list changes; the refs are read at run time
   useEffect(() => {
     const region = regionRef.current;

@@ -12,6 +12,7 @@ import { LuHistory, LuUser, LuX } from 'react-icons/lu';
 import { RiMailSendLine } from 'react-icons/ri';
 import { TbCashRegister } from 'react-icons/tb';
 import { Link } from '@/i18n/navigation';
+import { getPeriod } from '@/utils';
 import DrawerActionBar from '../DrawerActionBar';
 import { useRentPropertySummary } from './RentCells';
 import RentEmailsSent from './RentEmailsSent';
@@ -64,23 +65,18 @@ function RentDrawerActions({
           onClick={() => onSend(rent)}
         >
           <RiMailSendLine className="size-4" />
-          <span className="sr-only md:not-sr-only">{t('Send email…')}</span>
+          <span className="sr-only md:not-sr-only">{t('Send email...')}</span>
         </Button>
       </SendEmailPopover>
       <Button
         variant="outline"
         className="gap-2"
-        data-cy="detailsHistoryAction"
         onClick={() => onHistory(rent)}
       >
         <LuHistory className="size-4" />
         <span className="sr-only md:not-sr-only">{t('History')}</span>
       </Button>
-      <Button
-        className="gap-2"
-        data-cy="detailsPayRentAction"
-        onClick={() => onPay(rent)}
-      >
+      <Button className="gap-2" onClick={() => onPay(rent)}>
         <TbCashRegister className="size-4" />
         {t('Record payment')}
       </Button>
@@ -90,7 +86,6 @@ function RentDrawerActions({
 
 export default function RentDetailsDrawer({
   rent,
-  periodLabel,
   open,
   onOpenChange,
   onPay,
@@ -98,7 +93,6 @@ export default function RentDetailsDrawer({
   onHistory
 }: {
   rent: MonthRent | null;
-  periodLabel: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onPay: (rent: MonthRent) => void;
@@ -118,23 +112,24 @@ export default function RentDetailsDrawer({
 
   return (
     <Drawer open={open && !!rent} onOpenChange={onOpenChange}>
-      <DrawerContent
-        className="mt-0 h-dvh rounded-none md:mt-24 md:h-[70vh] md:rounded-t-[10px]"
-        data-cy="rentDetailsDrawer"
-      >
+      <DrawerContent className="mt-0 h-dvh rounded-none md:mt-24 md:h-[70vh] md:rounded-t-[10px]">
         {rent ? (
           <>
             <DrawerHeader className="mx-auto w-full max-w-(--breakpoint-lg) border-b px-4 text-left md:px-8">
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
-                  <DrawerTitle className="text-xl leading-tight wrap-break-word">
+                  <DrawerTitle className="text-xl/tight wrap-break-word">
                     {rent.occupant.name}
                   </DrawerTitle>
                   <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <DrawerDescription className="wrap-break-word">
-                      {t('{property} · {period}', {
+                      {t('{property} - {period}', {
                         property: propertySummary(rent),
-                        period: periodLabel
+                        period: getPeriod(
+                          t,
+                          rent.term,
+                          rent.occupant.rentFrequency
+                        )
                       })}
                     </DrawerDescription>
                     <Link
@@ -161,7 +156,6 @@ export default function RentDetailsDrawer({
                   size="icon"
                   className="shrink-0"
                   aria-label={t('Close')}
-                  data-cy="rentDetailsClose"
                   onClick={() => onOpenChange(false)}
                 >
                   <LuX className="size-5" />
@@ -169,7 +163,7 @@ export default function RentDetailsDrawer({
               </div>
             </DrawerHeader>
 
-            <div className="mx-auto grid w-full max-w-(--breakpoint-lg) flex-1 grid-cols-1 content-start gap-5 overflow-y-auto px-4 py-4 md:grid-cols-[3fr_2fr] md:gap-12 md:px-8 md:py-5">
+            <div className="mx-auto grid w-full max-w-(--breakpoint-lg) flex-1 grid-cols-1 content-start gap-5 overflow-y-auto p-4 md:grid-cols-[3fr_2fr] md:gap-12 md:px-8 md:py-5">
               <div className="space-y-5 md:space-y-8">
                 <RentBalanceSummary rent={rent} />
                 <Section title={t('Statement')}>

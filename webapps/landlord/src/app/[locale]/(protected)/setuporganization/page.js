@@ -10,7 +10,7 @@ function SetupOrganization() {
   const t = useTranslations('common');
 
   return (
-    <Page className="md:w-xl space-y-4" dataCy="setupOrganizationPage">
+    <Page className="md:w-xl space-y-4">
       <Welcome />
       <div className="text-center md:text-left text-lg">
         {t(

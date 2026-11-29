@@ -1,4 +1,8 @@
-import type { LeaseTimeRange } from '../../../entities/lease';
+import type {
+  DueDay,
+  RentFrequency,
+  RentPaymentTiming
+} from '../../../entities/lease';
 import type { LeaseData } from './types';
 
 export type RequestParams = Record<string, never>;
@@ -6,7 +10,11 @@ export type RequestBody = {
   name: string;
   description?: string;
   numberOfTerms?: number;
-  timeRange?: LeaseTimeRange;
+  rentFrequency?: RentFrequency;
+  dueDay?: DueDay | null;
+  dueMonth?: number | null;
+  avoidWeekend?: boolean;
+  paymentTiming?: RentPaymentTiming;
   active?: boolean;
   autoRenew?: boolean;
   stepperMode?: boolean;

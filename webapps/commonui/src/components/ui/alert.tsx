@@ -4,7 +4,7 @@ import * as React from 'react';
 import { cn } from '../../utils';
 
 const alertVariants = cva(
-  'relative w-full rounded-lg border p-4 not-has-[>h5]:text-sm has-[>svg]:grid has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:items-start has-[>svg]:gap-x-3 has-[>svg]:[&>:not(svg)]:col-start-2 [&>svg]:h-[1lh] [&>svg]:shrink-0 [&>svg]:text-foreground',
+  'relative w-full rounded-lg border p-4 not-has-[>h5]:text-sm has-[>svg]:grid has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:items-start has-[>svg]:gap-x-3 has-[>svg]:[&>:not(svg)]:col-start-2 [&>svg]:h-lh [&>svg]:shrink-0 [&>svg]:text-foreground',
   {
     variants: {
       variant: {

@@ -11,7 +11,6 @@ export function mergeOrganization(organization = {}, orgPart) {
     : null;
   const mergedOrg = {
     ...organization,
-    // Do not update keys when the thirdParties is not touched
     thirdParties: {
       smtp
     },

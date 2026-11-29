@@ -10,9 +10,6 @@ const intlMiddleware = createIntlMiddleware(routing);
 const GATEWAY_URL = process.env.GATEWAY_URL || 'http://gateway:8080';
 
 function injectSession(response: Response, session: Session): Response {
-  // Inject session as a request header using Next.js's internal convention.
-  // x-middleware-request-* headers are read by the server and made available
-  // to Server Components via headers(), but never exposed to the browser.
   const overrides = response.headers.get('x-middleware-override-headers') || '';
   const keys = overrides ? overrides.split(',') : [];
   if (!keys.includes('x-session')) {
@@ -97,7 +94,7 @@ export async function middleware(request: NextRequest) {
     console.log(
       '===>[MIDDLEWARE]',
       request.nextUrl.pathname,
-      'non-restricted, session present, not signin/otp — delegating to next-intl'
+      'non-restricted, session present, not signin/otp - delegating to next-intl'
     );
   }
 
@@ -115,7 +112,7 @@ function redirectSignin(session: Session, request: NextRequest) {
     console.log(
       '===>[MIDDLEWARE]',
       request.nextUrl.pathname,
-      'no session — redirected to',
+      'no session - redirected to',
       url.pathname
     );
     return NextResponse.redirect(url);
@@ -138,8 +135,6 @@ function negotiateAcceptLanguage(header: string | null) {
   if (!header) {
     return null;
   }
-  // Quality-sorted client languages (drop the "*" wildcard, which is not a
-  // valid BCP-47 tag and would make the matcher throw).
   const languages = new Negotiator({
     headers: { 'accept-language': header }
   })
@@ -149,7 +144,6 @@ function negotiateAcceptLanguage(header: string | null) {
     return null;
   }
   try {
-    // RFC 4647 best-fit match; handles "en-US" → "en", "fr" → "fr-FR", etc.
     return match(
       languages,
       routing.locales as unknown as string[],
@@ -216,15 +210,12 @@ function isRestrictedRequest(request: NextRequest) {
   const publicPathRegex = /\/(signin|otp(\/[^/]+)?)$/;
   const restricted = !publicPathRegex.test(pathname);
   console.log(
-    `===>[MIDDLEWARE] isRestrictedRequest: pathname="${pathname}" → ${restricted}`
+    `===>[MIDDLEWARE] isRestrictedRequest: pathname="${pathname}" -> ${restricted}`
   );
   return restricted;
 }
 
 function encodeNextURL(request: NextRequest, ...segments: string[]) {
-  // Do NOT prepend BASE_PATH here: request.nextUrl.clone() preserves the
-  // basePath and Next.js re-adds it when the URL is serialized for the redirect.
-  // Prepending it manually would double-prefix (e.g. /tenant/tenant/en/signin).
   const aUrl = [];
   const locale = getRequestLocale(request);
   aUrl.push(encodeURIComponent(locale));
@@ -238,7 +229,7 @@ function encodeNextURL(request: NextRequest, ...segments: string[]) {
   const url = request.nextUrl.clone();
   url.pathname = encodedUrl;
   console.log(
-    `===>[MIDDLEWARE] encodeNextURL: locale="${locale}" segments=[${segments.join(',')}] → ${url.href}`
+    `===>[MIDDLEWARE] encodeNextURL: locale="${locale}" segments=[${segments.join(',')}] -> ${url.href}`
   );
   return url;
 }

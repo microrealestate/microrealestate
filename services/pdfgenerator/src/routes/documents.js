@@ -9,7 +9,16 @@ import {
   ServiceError,
   Storage
 } from '@microrealestate/common';
-import { customFieldKey } from '@microrealestate/shared';
+import {
+  customFieldKey,
+  LAST_DAY_OF_MONTH,
+  PROPERTY_KIND_LABELS,
+  paymentTimingOf,
+  RENT_FREQUENCY_LABELS,
+  RENT_PAYMENT_TIMING_LABELS,
+  rentDueRule,
+  rentFrequencyOf
+} from '@microrealestate/shared';
 import express from 'express';
 import fs from 'fs-extra';
 import Handlebars from 'handlebars';
@@ -18,8 +27,6 @@ import moment from 'moment';
 import * as pdf from '../pdf';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// services/pdfgenerator/uploads — matches the docker-compose volume mount
-// (../data/uploads:/usr/app/services/pdfgenerator/uploads).
 const UPLOADS_DIRECTORY = path.join(__dirname, '..', '..', 'uploads');
 
 async function _getTempate(organization, templateId) {
@@ -44,7 +51,6 @@ async function _getTemplateValues(organization, tenantId, leaseId) {
     realmId: organization._id
   }).lean();
 
-  // compute rent, expenses and surface from properties
   const PropertyGlobals = tenant.properties.reduce(
     (acc, { rent, expenses = [], property: { surface } }) => {
       acc.rentAmount += rent;
@@ -59,12 +65,10 @@ async function _getTemplateValues(organization, tenantId, leaseId) {
     { rentAmount: 0, expensesAmount: 0, vatAmount: 0, surface: 0 }
   );
 
-  // manage legacy discount
   if (tenant.discount) {
     PropertyGlobals.rentAmount -= tenant.discount;
   }
 
-  // manage vat
   if (tenant.isVat && tenant.vatRatio) {
     PropertyGlobals.vatAmount =
       Math.round(
@@ -166,8 +170,6 @@ async function _getTemplateValues(organization, tenantId, leaseId) {
             PropertyGlobals.vatAmount
         )
       },
-      // the lease's own copy of the unit and its lease rent; the fields the
-      // landlord added to the unit are read from the unit as it is today
       list: tenant?.properties.map(({ propertyId: unit, property, rent }) => {
         const { name, description, type, surface, address } =
           property || unit || {};
@@ -198,17 +200,20 @@ async function _getTemplateValues(organization, tenantId, leaseId) {
         organization.locale,
         organization.currency,
         tenant.expectedSecurityDeposit || 0
-      )
+      ),
+      rentFrequency: _rentFrequencyLabel(organization.locale, lease),
+      paymentTiming: lease
+        ? i18n.__({
+            phrase: RENT_PAYMENT_TIMING_LABELS[paymentTimingOf(lease)],
+            locale: organization.locale
+          })
+        : '',
+      rentDueDay: _rentDueDayText(organization.locale, lease)
     }
   };
   return templateValues;
 }
 
-// Authorize the receipt/rentnotice PDF download route. Landlords are already
-// scoped to their organization by checkOrganization. Tenants authenticate with
-// the sessionToken cookie (no realm resolved upstream): they may only download
-// their own receipt/rentnotice, so we look up the requested tenant by the token
-// email and scope the request realm to that tenant's own realm.
 async function verifyReceiptAccess(req, res, next) {
   if (req.user.type === 'landlord') {
     return next();
@@ -225,7 +230,6 @@ async function verifyReceiptAccess(req, res, next) {
       'contacts.email': Middlewares.getCallerEmail(req)
     }).lean();
   } catch {
-    // invalid ObjectId or malformed input -> treat as forbidden
     return res.sendStatus(403);
   }
 
@@ -237,24 +241,79 @@ async function verifyReceiptAccess(req, res, next) {
   return next();
 }
 
-// translations live in templates/locales
-const PROPERTY_TYPE_LABELS = {
-  estate: 'Estate',
-  building: 'Building',
-  floor: 'Floor',
-  apartment: 'Apartment',
-  office: 'Office',
-  store: 'Store',
-  room: 'Room',
-  cellar: 'Cellar',
-  garage: 'Garage',
-  parking: 'Parking spot',
-  letterbox: 'Mailbox'
-};
-
 function _propertyTypeLabel(locale, type) {
-  const phrase = PROPERTY_TYPE_LABELS[type];
+  const phrase = PROPERTY_KIND_LABELS[type];
   return phrase ? i18n.__({ phrase, locale }) : type;
+}
+
+const QUARTER_DUE_DAY_PHRASES = [
+  [
+    'Day {{day}} of the first month of each quarter',
+    'The last day of the first month of each quarter'
+  ],
+  [
+    'Day {{day}} of the second month of each quarter',
+    'The last day of the second month of each quarter'
+  ],
+  [
+    'Day {{day}} of the third month of each quarter',
+    'The last day of the third month of each quarter'
+  ]
+];
+
+function _rentFrequencyLabel(locale, lease) {
+  const phrase = lease && RENT_FREQUENCY_LABELS[rentFrequencyOf(lease)];
+  return phrase ? i18n.__({ phrase, locale }) : '';
+}
+
+function _rentDueDayPhrase(lease) {
+  const frequency = rentFrequencyOf(lease);
+  if (frequency === 'days') return ['Every day', {}];
+  const due = rentDueRule(lease);
+  if (!due) return undefined;
+  const { dueDay, dueMonth } = due;
+  const last = dueDay === LAST_DAY_OF_MONTH;
+  switch (frequency) {
+    case 'weeks':
+      return ['Every {{weekday}}', { weekday: moment.weekdays(dueDay % 7) }];
+    case 'months':
+      return last
+        ? ['The last day of each month', {}]
+        : ['Day {{day}} of each month', { day: dueDay }];
+    case 'quarters': {
+      const [dayPhrase, lastPhrase] =
+        QUARTER_DUE_DAY_PHRASES[(dueMonth ?? 1) - 1] ??
+        QUARTER_DUE_DAY_PHRASES[0];
+      return last ? [lastPhrase, {}] : [dayPhrase, { day: dueDay }];
+    }
+    case 'years':
+      if (!dueMonth) {
+        return last
+          ? ['The last day of the month each lease year starts', {}]
+          : [
+              'Day {{day}} of the month each lease year starts',
+              { day: dueDay }
+            ];
+      }
+      return last
+        ? [
+            'The last day of {{month}} each year',
+            { month: moment.months(dueMonth - 1) }
+          ]
+        : [
+            'Day {{day}} of {{month}} each year',
+            { day: dueDay, month: moment.months(dueMonth - 1) }
+          ];
+    default:
+      return undefined;
+  }
+}
+
+function _rentDueDayText(locale, lease) {
+  const due = lease && _rentDueDayPhrase(lease);
+  if (!due) return '';
+  const [phrase, values] = due;
+  return i18n.__({ phrase, locale }, values);
 }
 
 function _customFieldsByKey(customFields) {
@@ -285,7 +344,7 @@ function _resolveTemplates(element, templateValues) {
           : value
       ])
     );
-    element.text = Handlebars.compile(element.attrs.id)(escapedValues) || ' '; // empty text node are not allowed in tiptap editor
+    element.text = Handlebars.compile(element.attrs.id)(escapedValues) || ' ';
     element.text = element.text.replace(/&#x27;/g, "'");
     delete element.attrs;
   }
@@ -293,19 +352,6 @@ function _resolveTemplates(element, templateValues) {
 }
 
 export default function () {
-  /**
-   * routes:
-   * GET    /documents/tenant/:id              -> JSON
-   * GET    /documents/:id                     -> JSON | pdf | image file
-   * GET    /documents/:document/:id/:term     -> pdf file
-   * POST   /documents/upload                  -> JSON
-   * (input: FormData with pdf or image file)
-   * POST   /documents                         -> JSON
-   * (input: Document model)
-   * PATCH  /documents                         -> JSON
-   * input: Document model
-   * DELETE /documents/:ids
-   */
   const documentsApi = express.Router();
   const stageUpload = Storage.stageUploadMiddleware({
     uploadsDir: UPLOADS_DIRECTORY
@@ -322,15 +368,12 @@ export default function () {
           ...req.params,
           realmId: req.realm?._id
         });
-        // Remove the generated temp file once the download has been streamed.
         return res.download(pdfFile, (err) => {
           if (err) {
             logger.error(`error sending pdf file ${pdfFile}`);
             logger.error(err);
           }
-          fs.remove(pdfFile).catch(() => {
-            // best-effort cleanup — ignore if already gone
-          });
+          fs.remove(pdfFile).catch(() => {});
         });
       } catch (error) {
         throw new ServiceError(error, 404);
@@ -338,7 +381,6 @@ export default function () {
     })
   );
 
-  // Every route below is landlord-only.
   documentsApi.use(Middlewares.onlyCallers(['landlord']));
 
   documentsApi.get(
@@ -386,8 +428,6 @@ export default function () {
           throw new ServiceError('missing fields', 422);
         }
 
-        // Force a safe download instead of letting the browser render the
-        // file inline / sniff a different content type.
         if (documentFound.mimeType) {
           res.setHeader('Content-Type', documentFound.mimeType);
         }
@@ -400,7 +440,6 @@ export default function () {
         const stream = await Storage.getDocumentStream(documentFound.url, {
           uploadsDir: UPLOADS_DIRECTORY
         });
-        // Surface storage errors instead of leaving the response hanging.
         stream.on('error', (err) => {
           logger.error(`error streaming document ${documentId}`);
           logger.error(err);
@@ -425,9 +464,6 @@ export default function () {
       if (!req.file) {
         throw new ServiceError('missing fields', 422);
       }
-      // The realm is known here (checkOrganization ran), so build the final
-      // storage key from the staged upload and move it into the local uploads
-      // directory.
       const { key, fileName } = Storage.buildStorageKey({
         realmName: req.realm.name,
         realmId: String(req.realm._id),
@@ -473,7 +509,6 @@ export default function () {
         relatesTo.leases = [dataSet.leaseId];
       }
 
-      // Without a template, type and name must come from the request body.
       const type = dataSet.type || template?.type;
       const name = dataSet.name || template?.name;
       if (!type || !name) {
@@ -524,7 +559,6 @@ export default function () {
       try {
         createdDocument = await Collections.Document.create(documentToCreate);
       } catch (error) {
-        // Avoid orphaning the already-uploaded file when record creation fails.
         if (documentToCreate.type === 'file' && documentToCreate.url) {
           await Storage.deleteDocuments([{ url: documentToCreate.url }], {
             uploadsDir: UPLOADS_DIRECTORY
@@ -547,9 +581,6 @@ export default function () {
 
       const doc = req.body || {};
 
-      // Whitelist updatable fields so the client cannot overwrite ownership
-      // fields (realmId, relatesTo, url, ...).
-      // File content (mimeType/url) is immutable after creation.
       const editableFields = [
         'name',
         'description',
@@ -590,7 +621,6 @@ export default function () {
     })
   );
 
-  // Move documents to the trash (soft delete): flag the records as deleted.
   documentsApi.patch(
     '/trash',
     Middlewares.asyncWrapper(async (req, res) => {
@@ -609,7 +639,6 @@ export default function () {
     })
   );
 
-  // Permanently delete documents (bytes + record).
   documentsApi.post(
     '/purge',
     Middlewares.asyncWrapper(async (req, res) => {
@@ -619,7 +648,6 @@ export default function () {
         throw new ServiceError('missing fields', 422);
       }
 
-      // includeDeleted so already-trashed docs (the common purge case) are found.
       const documents = await Collections.Document.find({
         _id: { $in: ids },
         realmId: organizationId

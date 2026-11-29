@@ -20,7 +20,6 @@ function LandlordSettings() {
         'The landlord shown to your tenants on leases, payment notices and receipts.'
       )}
       loading={isLoading}
-      dataCy="landlordPage"
     >
       <Card>
         <CardContent className="pt-6">

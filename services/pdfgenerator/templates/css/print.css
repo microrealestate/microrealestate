@@ -6,7 +6,6 @@ html,
 body {
   margin: 0;
   padding: 0;
-  /* FreeSans, from the image's ttf-freefont, is the only installed in docker image */
   font:
     10pt "FreeSans",
     sans-serif;

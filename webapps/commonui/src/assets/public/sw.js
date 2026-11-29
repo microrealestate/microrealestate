@@ -1,9 +1,3 @@
-// Only page loads and /_next/static/ are handled. API, auth and document
-// requests are never cached, so no tenant data or token lands in Cache Storage.
-
-// `yarn assets` replaces __ASSETS_HASH__ with a hash of the files in
-// src/assets/public. A change to any of them gives a new name, so browsers
-// install the new worker and delete the old cache.
 const CACHE = 'mre-__ASSETS_HASH__';
 const scope = self.registration.scope;
 const OFFLINE_URL = new URL('offline.html', scope).href;
@@ -21,7 +15,6 @@ function trimCache(cache) {
       new URL(key.url).pathname.startsWith(STATIC_PREFIX)
     );
     const extra = assets.length - MAX_STATIC_ENTRIES;
-    // cache.keys() returns entries in insertion order: drop the oldest
     return Promise.all(
       assets.slice(0, Math.max(extra, 0)).map((key) => cache.delete(key))
     );

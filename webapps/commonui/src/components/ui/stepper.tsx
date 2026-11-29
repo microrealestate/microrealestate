@@ -59,10 +59,8 @@ export function Stepper({
   useEffect(() => {
     if (activeStep !== prevActiveStep.current) {
       if (hideContentWhenValidated) {
-        // Phase 1: close the current step (set displayedStep to -1)
         setDisplayedStep(-1);
       } else {
-        // No close animation needed, old step stays open
         setDisplayedStep(activeStep);
       }
       prevActiveStep.current = activeStep;
@@ -70,7 +68,6 @@ export function Stepper({
   }, [activeStep, hideContentWhenValidated]);
 
   const onStepTransitionEnd = useCallback(() => {
-    // Phase 2: after close transition ends, open the new step
     if (displayedStep === -1) {
       setDisplayedStep(activeStep);
     }
@@ -152,7 +149,7 @@ export function Step({ index, children }: React.PropsWithChildren<StepProps>) {
     <div className="relative space-y-4">
       {content}
       {isActive || (isValidated && !hideContentWhenValidated) ? (
-        <div className="absolute top-[2rem] left-[0.75rem] bottom-0 border border-t-0 border-r-0 border-b-0 border-l"></div>
+        <div className="absolute top-8 left-3 bottom-0 border border-y-0 border-r-0 border-l"></div>
       ) : null}
     </div>
   );
@@ -226,7 +223,6 @@ export function StepContent({
 
   useEffect(() => {
     if (isOpen) {
-      // Make visible first with grid-rows-[0fr], then expand on next frame
       setIsVisible(true);
       requestAnimationFrame(() => {
         setIsAnimating(true);
@@ -237,7 +233,6 @@ export function StepContent({
   }, [isOpen]);
 
   const handleTransitionEnd = (e: React.TransitionEvent) => {
-    // Only react to our own grid-template-rows transition, not children
     if (e.target === e.currentTarget && !isOpen) {
       setIsVisible(false);
       onStepTransitionEnd?.();

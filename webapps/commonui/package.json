@@ -9,6 +9,7 @@
     "./postcss.config.mjs": "./postcss.config.mjs",
     "./components/*": "./src/components/*.tsx",
     "./components/formfields/*": "./src/components/formfields/*.tsx",
+    "./components/illustrations/*": "./src/components/illustrations/*.tsx",
     "./components/ui/*": "./src/components/ui/*.tsx",
     "./config/*": "./src/config/*.ts",
     "./providers/*": "./src/providers/*.tsx",
@@ -69,7 +70,6 @@
     "tailwind-merge": "catalog:",
     "tailwindcss": "catalog:",
     "tailwindcss-animate": "catalog:",
-    "ts-morph": "28.0.0",
     "typescript": "catalog:"
   }
 }

@@ -19,15 +19,8 @@ interface DockerConfig {
       hasUploadsDir?: boolean;
     }
   >;
-  webapps: Record<
-    string,
-    {
-      hasScripts?: boolean;
-    }
-  >;
 }
 
-// Load configuration
 const config: DockerConfig = JSON.parse(
   fs.readFileSync(
     path.join(PROJECT_ROOT, 'docker/config/dockerfile-config.json'),
@@ -35,7 +28,6 @@ const config: DockerConfig = JSON.parse(
   )
 );
 
-// Register Handlebars helpers
 Handlebars.registerHelper(
   'if',
   function (
@@ -67,7 +59,7 @@ function getServices(): string[] {
     .readdirSync(servicesDir, { withFileTypes: true })
     .filter((dirent) => dirent.isDirectory())
     .map((dirent) => dirent.name)
-    .filter((name) => name !== 'common'); // Exclude common package
+    .filter((name) => name !== 'common');
 
   return services;
 }
@@ -78,7 +70,7 @@ function getWebapps(): string[] {
     .readdirSync(webappsDir, { withFileTypes: true })
     .filter((dirent) => dirent.isDirectory())
     .map((dirent) => dirent.name)
-    .filter((name) => name !== 'commonui'); // Exclude commonui package
+    .filter((name) => name !== 'commonui');
 
   return webapps;
 }
@@ -87,7 +79,6 @@ function generateServiceDockerfiles(serviceName: string): void {
   const serviceConfig = config.services[serviceName] || {};
   const templateName = serviceConfig.customTemplate ? serviceName : 'service';
 
-  // Generate production Dockerfile
   const prodTemplate = fs.readFileSync(
     path.join(PROJECT_ROOT, `docker/templates/${templateName}.hbs`),
     'utf8'
@@ -108,7 +99,6 @@ function generateServiceDockerfiles(serviceName: string): void {
   );
   fs.writeFileSync(prodPath, prodWithHeader);
 
-  // Generate development Dockerfile
   const devTemplate = fs.readFileSync(
     path.join(PROJECT_ROOT, `docker/templates/${templateName}-dev.hbs`),
     'utf8'
@@ -132,9 +122,6 @@ function generateServiceDockerfiles(serviceName: string): void {
 }
 
 function generateWebappDockerfiles(appName: string): void {
-  const appConfig = config.webapps[appName] || {};
-
-  // Generate production Dockerfile
   const prodTemplate = fs.readFileSync(
     path.join(PROJECT_ROOT, `docker/templates/webapp.hbs`),
     'utf8'
@@ -143,15 +130,13 @@ function generateWebappDockerfiles(appName: string): void {
   const prodContent = prodCompiled({
     appName,
     baseImage: config.defaults.baseImage,
-    yarnVersion: config.defaults.yarnVersion,
-    hasScripts: appConfig.hasScripts
+    yarnVersion: config.defaults.yarnVersion
   });
   const prodWithHeader = `${generateWarningHeader('webapp.hbs')}\n\n${prodContent}`;
 
   const prodPath = path.join(PROJECT_ROOT, `webapps/${appName}/Dockerfile`);
   fs.writeFileSync(prodPath, prodWithHeader);
 
-  // Generate development Dockerfile
   const devTemplate = fs.readFileSync(
     path.join(PROJECT_ROOT, `docker/templates/webapp-dev.hbs`),
     'utf8'
@@ -160,8 +145,7 @@ function generateWebappDockerfiles(appName: string): void {
   const devContent = devCompiled({
     appName,
     baseImage: config.defaults.baseImage,
-    yarnVersion: config.defaults.yarnVersion,
-    hasScripts: appConfig.hasScripts
+    yarnVersion: config.defaults.yarnVersion
   });
   const devWithHeader = `${generateWarningHeader('webapp-dev.hbs')}\n\n${devContent}`;
 
@@ -174,7 +158,6 @@ function generateWebappDockerfiles(appName: string): void {
 function validateDockerfiles(): void {
   const errors: string[] = [];
 
-  // Check if all generated Dockerfiles exist and are non-empty
   const services = getServices();
   const webapps = getWebapps();
 
@@ -237,19 +220,16 @@ function main(): void {
 
   console.log('🔄 Regenerating Dockerfiles from templates...');
 
-  // Generate service Dockerfiles
   const services = getServices();
   for (const service of services) {
     generateServiceDockerfiles(service);
   }
 
-  // Generate webapp Dockerfiles
   const webapps = getWebapps();
   for (const webapp of webapps) {
     generateWebappDockerfiles(webapp);
   }
 
-  // Validate generated files
   validateDockerfiles();
 
   console.log('✅ All Dockerfiles regenerated successfully');

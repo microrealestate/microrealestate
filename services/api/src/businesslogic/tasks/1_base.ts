@@ -13,17 +13,22 @@ export default function taskBase(
 ): Rent {
   const currentMoment = moment(rentDate);
   rent.term = Number(currentMoment.format('YYYYMMDDHH'));
-  if (contract.frequency === 'months') {
+  if (contract.rentFrequency === 'months') {
     rent.term = Number(
       moment(currentMoment).startOf('month').format('YYYYMMDDHH')
     );
   }
-  if (contract.frequency === 'days') {
+  if (contract.rentFrequency === 'quarters') {
+    rent.term = Number(
+      moment(currentMoment).startOf('quarter').format('YYYYMMDDHH')
+    );
+  }
+  if (contract.rentFrequency === 'days') {
     rent.term = Number(
       moment(currentMoment).startOf('day').format('YYYYMMDDHH')
     );
   }
-  if (contract.frequency === 'hours') {
+  if (contract.rentFrequency === 'hours') {
     rent.term = Number(
       moment(currentMoment).startOf('hour').format('YYYYMMDDHH')
     );
@@ -42,7 +47,7 @@ export default function taskBase(
       return currentMoment.isBetween(
         entryMoment,
         exitMoment,
-        contract.frequency,
+        contract.rentFrequency,
         '[]'
       );
     })
@@ -61,7 +66,6 @@ export default function taskBase(
           rent.charges.push(
             ...expenses
               .filter(({ beginDate, endDate }) => {
-                // for ascending contract compatibility
                 if (!(beginDate && endDate)) {
                   return true;
                 }
@@ -77,7 +81,7 @@ export default function taskBase(
                 return currentMoment.isBetween(
                   expenseBegin,
                   expenseEnd,
-                  contract.frequency,
+                  contract.rentFrequency,
                   '[]'
                 );
               })

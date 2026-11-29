@@ -55,7 +55,7 @@ export default function AppProvider({
   }, [locale]);
 
   if (!isClient) {
-    return null; // Avoid hydration mismatch
+    return null;
   }
 
   return (

@@ -10,6 +10,7 @@ import {
 } from '@microrealestate/commonui/components/ui/select';
 import { toast } from '@microrealestate/commonui/components/ui/sonner';
 import { useQueryClient } from '@tanstack/react-query';
+import { flowResult } from 'mobx';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { useStore } from '@/providers/StoreProvider';
@@ -23,11 +24,6 @@ import {
   type Unit
 } from './composition';
 import PropertyIcon from './PropertyIcon';
-
-type StoreResult = { status: number };
-function result(flowCall: unknown) {
-  return flowCall as Promise<StoreResult>;
-}
 
 export default function PropertyMoveBar({
   units,
@@ -72,7 +68,6 @@ export default function PropertyMoveBar({
     try {
       let status = 200;
       if (target === NO_PARENT) {
-        // one call per current parent: detaching is scoped to a parent
         const byParent = new Map<string, string[]>();
         for (const { _id, parentId } of attached) {
           if (parentId) {
@@ -80,11 +75,11 @@ export default function PropertyMoveBar({
           }
         }
         for (const [parentId, ids] of byParent) {
-          ({ status } = await result(store.property.detach(parentId, ids)));
+          ({ status } = await flowResult(store.property.detach(parentId, ids)));
           if (status !== 200) break;
         }
       } else {
-        ({ status } = await result(
+        ({ status } = await flowResult(
           store.property.attach(
             target,
             moving.map(({ _id }) => _id)
@@ -108,7 +103,6 @@ export default function PropertyMoveBar({
 
   return (
     <SelectionBar
-      dataCy="moveBar"
       label={
         moving.length
           ? t(
@@ -163,7 +157,6 @@ export default function PropertyMoveBar({
             className="shrink-0"
             onClick={onMove}
             disabled={!target || isMoving}
-            data-cy="moveProperties"
           >
             {t('Move')}
           </Button>

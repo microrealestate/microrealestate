@@ -1,33 +1,33 @@
-import { useFormatNumber } from '@microrealestate/commonui/providers/CurrencyProvider';
+import { bucketBounds } from '@microrealestate/commonui/components/ui/PeriodRangePicker';
 import { cn } from '@microrealestate/commonui/utils';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { observer } from 'mobx-react-lite';
 import moment from 'moment';
 import { useTranslations } from 'next-intl';
 import { LuBanknote } from 'react-icons/lu';
 import { useRouter } from '@/i18n/navigation';
-import { fetchMonthRevenues, QueryKeys } from '../../utils/restcalls';
-import { DashboardCard } from '../dashboard/DashboardCard';
+import { fetchRevenues, QueryKeys } from '../../utils/restcalls';
+import { DashboardCard, DashboardCardEmpty } from '../dashboard/DashboardCard';
 import NumberFormat from '../NumberFormat';
 
-function MonthRevenuesCard() {
+/**
+ * The rent collected and left to collect on the rents due in the current
+ * period of `unit`
+ * @param {{ unit: import('@microrealestate/shared').PeriodUnit }} props
+ */
+function MonthRevenuesCard({ unit }) {
   const t = useTranslations('common');
   const router = useRouter();
-  const formatNumber = useFormatNumber();
-  const currentMonth = moment();
-  const fromIso = currentMonth.clone().startOf('month').format('YYYY-MM-DD');
-  const toIso = currentMonth.clone().endOf('month').format('YYYY-MM-DD');
+  const { from, to } = bucketBounds(moment(), unit);
+  const fromIso = from.format('YYYY-MM-DD');
+  const toIso = to.format('YYYY-MM-DD');
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: [
-      QueryKeys.MONTH_REVENUES,
-      currentMonth.year(),
-      currentMonth.month() + 1
-    ],
-    queryFn: () =>
-      fetchMonthRevenues(currentMonth.month() + 1, currentMonth.year()),
+  const { data, isLoading, error, isPlaceholderData } = useQuery({
+    queryKey: [QueryKeys.REVENUES, unit, fromIso],
+    queryFn: () => fetchRevenues({ from: fromIso, to: toIso }),
     refetchOnMount: 'always',
-    retry: 3
+    retry: 3,
+    placeholderData: keepPreviousData
   });
 
   const paid = data?.paid ?? 0;
@@ -37,7 +37,7 @@ function MonthRevenuesCard() {
 
   const goToRents = (statuses) => () =>
     router.push(
-      `/rents?from=${fromIso}&to=${toIso}&filter.statuses=${statuses}`
+      `/rents?unit=${unit}&from=${fromIso}&to=${toIso}&filter.statuses=${statuses}`
     );
   const goToPaid = goToRents('partiallypaid,paid');
   const goToNotPaid = goToRents('notpaid');
@@ -45,7 +45,7 @@ function MonthRevenuesCard() {
   const counts = [
     {
       key: 'paid',
-      label: t('{count, plural, one {# rent paid} other {# rents paid}}', {
+      label: t('{count, plural, one {# paid} other {# paid}}', {
         count: data?.paidCount ?? 0
       }),
       count: data?.paidCount ?? 0,
@@ -72,10 +72,9 @@ function MonthRevenuesCard() {
 
   return (
     <DashboardCard
+      className={cn(isPlaceholderData && 'pointer-events-none opacity-60')}
       Icon={LuBanknote}
-      title={t('Rents of {monthYear}', {
-        monthYear: currentMonth.format('MMMM YYYY')
-      })}
+      title={t('Rent collected')}
       description={
         counts.length ? (
           <ul className="flex flex-wrap gap-x-4 gap-y-1">
@@ -99,31 +98,16 @@ function MonthRevenuesCard() {
           return '-';
         }
         if (!total) {
-          return (
-            <div className="flex size-full items-center justify-center py-8 text-muted-foreground">
-              {t('No rent due')}
-            </div>
-          );
+          return <DashboardCardEmpty>{t('No rent due')}</DashboardCardEmpty>;
         }
         return (
-          <div
-            className="flex flex-col justify-center gap-4 size-full"
-            data-cy="monthRevenuesMeter"
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <NumberFormat
-                value={ratio}
-                style="percent"
-                minimumFractionDigits={0}
-                showZero={true}
-              />
-              <span className="text-sm md:text-base font-normal text-muted-foreground tabular-nums">
-                {t('{paid} of {total}', {
-                  paid: formatNumber(paid),
-                  total: formatNumber(total)
-                })}
-              </span>
-            </div>
+          <div className="flex flex-col justify-center gap-4 size-full">
+            <NumberFormat
+              value={ratio}
+              style="percent"
+              minimumFractionDigits={0}
+              showZero={true}
+            />
             <div className="flex h-4 w-full gap-0.5 overflow-hidden rounded-full">
               {paid > 0 ? (
                 <button
@@ -139,7 +123,7 @@ function MonthRevenuesCard() {
                   type="button"
                   aria-label={t('Left to collect')}
                   onClick={goToNotPaid}
-                  className="h-full min-w-2 bg-(--chart-warning) hover:opacity-80"
+                  className="h-full min-w-2 bg-foreground/20 hover:opacity-80"
                   style={{ width: `${(1 - ratio) * 100}%` }}
                 />
               ) : null}
@@ -156,7 +140,7 @@ function MonthRevenuesCard() {
                   key: 'notPaid',
                   label: t('Left to collect'),
                   value: notPaid,
-                  swatch: 'bg-(--chart-warning)'
+                  swatch: 'bg-foreground/20'
                 }
               ].map(({ key, label, value, swatch }) => (
                 <div
@@ -167,8 +151,6 @@ function MonthRevenuesCard() {
                   <span className="grow min-w-0">{label}</span>
                   <NumberFormat
                     value={value}
-                    creditColor={key === 'paid'}
-                    debitColor={key === 'notPaid'}
                     showZero={true}
                     className="ml-auto font-semibold"
                   />

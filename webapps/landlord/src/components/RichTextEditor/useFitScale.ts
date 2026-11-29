@@ -1,10 +1,7 @@
 import { useCallback, useState } from 'react';
 
-// transform on `.page-frame` only: layout, pagination and print stay unchanged
-
 type Size = { width: number; height: number };
 
-// ResizeObserver reports layout px, which a transform does not change
 function useLayoutSize(): [
   (element: HTMLElement | null) => void,
   Size | undefined
@@ -27,7 +24,6 @@ function useLayoutSize(): [
   return [ref, size];
 }
 
-// `gutter`: the page's side padding inside the scroller, on each side
 export default function useFitScale(gutter: number) {
   const [scrollerRef, scrollerSize] = useLayoutSize();
   const [frameRef, frameSize] = useLayoutSize();

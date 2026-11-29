@@ -156,13 +156,11 @@ const TenantForm = observer(({ readOnly, onSubmit }) => {
                   name="isCompany-false"
                   value="false"
                   label={t('A personal account')}
-                  data-cy="tenantIsPersonalAccount"
                 />
                 <RadioItem
                   name="isCompany-true"
                   value="true"
                   label={t('A business or an institution')}
-                  data-cy="tenantIsBusinessAccount"
                 />
               </RadioGroupField>
               {values.isCompany === 'true' && (

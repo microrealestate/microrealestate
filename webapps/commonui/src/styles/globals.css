@@ -39,7 +39,7 @@
   --warning-subtle: oklch(0.94 0.05 65);
   --destructive-subtle: oklch(0.93 0.04 15);
   --border: oklch(0.88 0.008 264.53);
-  --input: oklch(0.82 0.01 264.53);
+  --input: oklch(0.65 0.03 264.53);
   --ring: oklch(0.53 0.2 262);
   --chart-success: var(--success);
   --chart-warning: var(--warning);
@@ -79,6 +79,21 @@
   --shadow-2xl: 0 1px 3px 0px hsl(0 0% 0% / 0.25);
   --tracking-normal: 0em;
   --spacing: 0.25rem;
+  --il-sky: #dce8fd;
+  --il-cloud: #ffffff;
+  --il-paper: #ffffff;
+  --il-blue: #3b82f6;
+  --il-blue-2: #6ea4f5;
+  --il-blue-3: #a9c6f5;
+  --il-deep: #1e40af;
+  --il-amber: #fbbf24;
+  --il-amber-2: #fde68a;
+  --il-amber-d: #d99a0b;
+  --il-wood: #b98352;
+  --il-leaf: #4ade80;
+  --il-tool: #334155;
+  --il-ink: #94a3b8;
+  --il-ground: rgba(30, 41, 59, 0.1);
 }
 
 .dark {
@@ -94,7 +109,7 @@
   --secondary-foreground: oklch(0.9219 0 0);
   --muted: oklch(0.2686 0 0);
   --muted-foreground: oklch(0.7155 0 0);
-  --accent: oklch(0.3791 0.1378 265.5222);
+  --accent: oklch(0.34 0.1 265.5222);
   --accent-foreground: oklch(0.8823 0.0571 254.1284);
   --destructive: oklch(0.68 0.18 12);
   --destructive-foreground: oklch(1 0 0);
@@ -106,7 +121,7 @@
   --warning-subtle: oklch(0.48 0.1 60);
   --destructive-subtle: oklch(0.46 0.11 15);
   --border: oklch(0.512 0.011 258.38);
-  --input: oklch(0.3715 0 0);
+  --input: oklch(0.55 0 0);
   --ring: oklch(0.6231 0.188 259.8145);
   --chart-success: var(--success);
   --chart-warning: var(--warning);
@@ -121,7 +136,7 @@
   --sidebar-foreground: oklch(0.9219 0 0);
   --sidebar-primary: oklch(0.6231 0.188 259.8145);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.3791 0.1378 265.5222);
+  --sidebar-accent: oklch(0.34 0.1 265.5222);
   --sidebar-accent-foreground: oklch(0.8823 0.0571 254.1284);
   --sidebar-border: oklch(0.3715 0 0);
   --sidebar-ring: oklch(0.6231 0.188 259.8145);
@@ -141,14 +156,28 @@
   --shadow-xl:
     0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 8px 10px -1px hsl(0 0% 0% / 0.1);
   --shadow-2xl: 0 1px 3px 0px hsl(0 0% 0% / 0.25);
+  --il-sky: #1c2a47;
+  --il-cloud: #2b3a5c;
+  --il-paper: #e8eef7;
+  --il-blue: #3b82f6;
+  --il-blue-2: #4f7fcb;
+  --il-blue-3: #2f4672;
+  --il-deep: #1e3a8a;
+  --il-amber: #fbbf24;
+  --il-amber-2: #e8b93a;
+  --il-amber-d: #b07a06;
+  --il-wood: #9c6b40;
+  --il-leaf: #2fb765;
+  --il-tool: #cbd5e1;
+  --il-ink: #64748b;
+  --il-ground: rgba(0, 0, 0, 0.35);
 }
 
 @theme {
   --breakpoint-2xl: 1400px;
-  --container-center: true;
-  --container-padding: 2rem;
 
   --color-background: var(--background);
+  --color-body: var(--body);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -192,6 +221,22 @@
   --color-warning-subtle: var(--warning-subtle);
   --color-destructive-subtle: var(--destructive-subtle);
 
+  --color-il-sky: var(--il-sky);
+  --color-il-cloud: var(--il-cloud);
+  --color-il-paper: var(--il-paper);
+  --color-il-blue: var(--il-blue);
+  --color-il-blue-2: var(--il-blue-2);
+  --color-il-blue-3: var(--il-blue-3);
+  --color-il-deep: var(--il-deep);
+  --color-il-amber: var(--il-amber);
+  --color-il-amber-2: var(--il-amber-2);
+  --color-il-amber-d: var(--il-amber-d);
+  --color-il-wood: var(--il-wood);
+  --color-il-leaf: var(--il-leaf);
+  --color-il-tool: var(--il-tool);
+  --color-il-ink: var(--il-ink);
+  --color-il-ground: var(--il-ground);
+
   --font-body: var(--font-app);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
@@ -228,8 +273,889 @@
     }
   }
 
+  @keyframes caret-blink {
+    0%,
+    70%,
+    100% {
+      opacity: 1;
+    }
+    20%,
+    50% {
+      opacity: 0;
+    }
+  }
+
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
+  --animate-caret-blink: caret-blink 1.25s ease-out infinite;
+
+  --animate-il-blink: il-blink 6s ease-in-out infinite;
+  --animate-il-wink: il-wink 20s ease-in-out infinite;
+  --animate-il-helper: il-helper 20s ease-in-out infinite;
+  --animate-il-cloud-a: il-drift 14s ease-in-out infinite alternate;
+  --animate-il-cloud-b: il-drift 11s ease-in-out -4s infinite alternate-reverse;
+  --animate-il-halo: il-halo 4s ease-in-out infinite;
+  --animate-il-lit: il-lit 8s ease-in-out infinite;
+  --animate-il-chain: il-chain 3.4s ease-in-out infinite;
+  --animate-il-slide: il-slide 3.4s ease-in-out infinite;
+  --animate-il-bird-x: il-bird-x 22s linear infinite;
+  --animate-il-bird: il-bird 22s linear infinite;
+  --animate-il-wing-near:
+    il-in-flight 22s linear infinite, il-flap 0.3s ease-in-out infinite
+    alternate;
+  --animate-il-wing-far:
+    il-in-flight 22s linear infinite, il-flap 0.3s ease-in-out -0.08s infinite
+    alternate;
+  --animate-il-on-perch: il-on-perch 22s linear infinite;
+  --animate-il-tail: il-tail 22s ease-in-out infinite;
+  --animate-il-bird-head:
+    il-head 22s ease-in-out infinite, il-side-head 22s linear infinite;
+  --animate-il-face:
+    il-face 22s linear infinite, il-face-tilt 22s ease-in-out infinite;
+  --animate-il-wl0: il-wl0 7s linear infinite;
+  --animate-il-wl1: il-wl1 7s linear infinite;
+  --animate-il-wl2: il-wl2 7s linear infinite;
+  --animate-il-wl3: il-wl3 7s linear infinite;
+  --animate-il-wl4: il-wl4 7s linear infinite;
+  --animate-il-writer: il-writer 7s ease-in-out infinite;
+  --animate-il-signature: il-signature 6s ease-in-out infinite;
+  --animate-il-stamp: il-stamp 6s ease-out infinite;
+  --animate-il-tick0: il-tick0 7s linear infinite;
+  --animate-il-tick1: il-tick1 7s linear infinite;
+  --animate-il-tick2: il-tick2 7s linear infinite;
+  --animate-il-tick3: il-tick3 7s linear infinite;
+  --animate-il-coin0: il-coin0 7s ease-in infinite;
+  --animate-il-coin1: il-coin1 7s ease-in infinite;
+  --animate-il-coin2: il-coin2 7s ease-in infinite;
+  --animate-il-letter: il-letter 7s ease-in-out infinite;
+  --animate-il-flap-back: il-flap-back 7s ease-in-out infinite;
+  --animate-il-flap-front: il-flap-front 7s ease-in-out infinite;
+  --animate-il-magnify: il-magnify 8s ease-in-out infinite;
+  --animate-il-sway: il-sway 4s ease-in-out infinite;
+
+  @keyframes il-blink {
+    0%,
+    30%,
+    33%,
+    78%,
+    81%,
+    100% {
+      transform: scaleY(1);
+    }
+    31.5%,
+    79.5% {
+      transform: scaleY(0.1);
+    }
+  }
+  @keyframes il-wink {
+    0%,
+    42% {
+      transform: scaleY(1);
+    }
+    42.75%,
+    44% {
+      transform: scaleY(0.1);
+    }
+    44.75%,
+    100% {
+      transform: scaleY(1);
+    }
+  }
+  @keyframes il-helper {
+    0%,
+    11% {
+      transform: translateY(0) rotate(0deg);
+    }
+    12% {
+      transform: translateY(-2px) rotate(0deg);
+    }
+    13.5%,
+    17.75% {
+      transform: translateY(0) rotate(0deg);
+      animation-timing-function: ease-out;
+    }
+    18.75%,
+    19.25% {
+      transform: translateY(-14px) rotate(0deg);
+      animation-timing-function: ease-in;
+    }
+    20.5% {
+      transform: translateY(0) rotate(0deg);
+      animation-timing-function: ease-out;
+    }
+    21.25% {
+      transform: translateY(-2.5px) rotate(0deg);
+      animation-timing-function: ease-in;
+    }
+    22%,
+    42% {
+      transform: translateY(0) rotate(0deg);
+    }
+    43% {
+      transform: translateY(-1.5px) rotate(0deg);
+    }
+    44.75%,
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+  }
+  @keyframes il-drift {
+    from {
+      transform: translateX(-10px);
+    }
+    to {
+      transform: translateX(14px);
+    }
+  }
+  @keyframes il-halo {
+    0%,
+    100% {
+      transform: scale(0.9);
+      opacity: 0.55;
+    }
+    50% {
+      transform: scale(1.15);
+      opacity: 1;
+    }
+  }
+  @keyframes il-lit {
+    0%,
+    30% {
+      opacity: 0;
+    }
+    38%,
+    82% {
+      opacity: 1;
+    }
+    90%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes il-chain {
+    0%,
+    100% {
+      transform: rotate(-12deg);
+    }
+    50% {
+      transform: rotate(12deg);
+    }
+  }
+  @keyframes il-slide {
+    0%,
+    100% {
+      transform: translateX(4.2px);
+    }
+    50% {
+      transform: translateX(-4.2px);
+    }
+  }
+  @keyframes il-bird-x {
+    0% {
+      transform: translateX(-260px);
+      animation-timing-function: cubic-bezier(0.2, 0.6, 0.35, 1);
+    }
+    15.27% {
+      transform: translateX(0);
+    }
+    24% {
+      transform: translateX(0);
+      animation-timing-function: ease-in-out;
+    }
+    26.18% {
+      transform: translateX(-6px);
+    }
+    37.64% {
+      transform: translateX(-6px);
+      animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.45);
+    }
+    50.73%,
+    54.55%,
+    100% {
+      transform: translateX(260px);
+    }
+  }
+  @keyframes il-bird {
+    0% {
+      transform: translateY(-70px) rotate(8deg) scale(1, 1);
+      animation-timing-function: cubic-bezier(0.3, 0.5, 0.5, 1);
+    }
+    13.09% {
+      transform: translateY(-7px) rotate(6deg) scale(1, 1);
+      animation-timing-function: ease-out;
+    }
+    14.73% {
+      transform: translateY(-1.5px) rotate(-10deg) scale(1, 1);
+      animation-timing-function: ease-out;
+    }
+    15.82% {
+      transform: translateY(0) rotate(0deg) scale(1, 1);
+    }
+    24% {
+      transform: translateY(0) rotate(0deg) scale(1, 1);
+      animation-timing-function: ease-out;
+    }
+    25.09% {
+      transform: translateY(-5px) rotate(0deg) scale(1, 1);
+      animation-timing-function: ease-in;
+    }
+    26.18% {
+      transform: translateY(0) rotate(0deg) scale(1, 1);
+    }
+    35.45% {
+      transform: translateY(0) rotate(0deg) scale(1, 1);
+      animation-timing-function: ease-in-out;
+    }
+    37.09% {
+      transform: translateY(0) rotate(4deg) scale(1, 0.86);
+      animation-timing-function: ease-out;
+    }
+    38.73% {
+      transform: translateY(-12px) rotate(-18deg) scale(1, 1);
+      animation-timing-function: cubic-bezier(0.35, 0.3, 0.6, 1);
+    }
+    50.73%,
+    54.55%,
+    100% {
+      transform: translateY(-110px) rotate(-12deg) scale(1, 1);
+    }
+  }
+  @keyframes il-in-flight {
+    0%,
+    15.05% {
+      opacity: 1;
+    }
+    15.27%,
+    37.96% {
+      opacity: 0;
+    }
+    38.18%,
+    54.55%,
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes il-flap {
+    from {
+      transform: scaleY(1);
+    }
+    to {
+      transform: scaleY(-0.7);
+    }
+  }
+  @keyframes il-on-perch {
+    0%,
+    15.05% {
+      opacity: 0;
+    }
+    15.27%,
+    37.96% {
+      opacity: 1;
+    }
+    38.18%,
+    54.55%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes il-tail {
+    0%,
+    26.18% {
+      transform: rotate(0deg);
+    }
+    27.27% {
+      transform: rotate(-14deg);
+    }
+    28.36%,
+    54.55%,
+    100% {
+      transform: rotate(0deg);
+    }
+  }
+  @keyframes il-head {
+    0%,
+    18% {
+      transform: rotate(0deg);
+    }
+    19.64%,
+    21.27% {
+      transform: rotate(-14deg);
+    }
+    22.91%,
+    54.55%,
+    100% {
+      transform: rotate(0deg);
+    }
+  }
+  @keyframes il-side-head {
+    0%,
+    28.15% {
+      opacity: 1;
+    }
+    28.36%,
+    35.24% {
+      opacity: 0;
+    }
+    35.45%,
+    54.55%,
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes il-face {
+    0%,
+    28.15% {
+      opacity: 0;
+    }
+    28.36%,
+    35.24% {
+      opacity: 1;
+    }
+    35.45%,
+    54.55%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes il-face-tilt {
+    0%,
+    29.45% {
+      transform: rotate(0deg);
+    }
+    30.82%,
+    33% {
+      transform: rotate(-12deg);
+    }
+    34.36%,
+    54.55%,
+    100% {
+      transform: rotate(0deg);
+    }
+  }
+  @keyframes il-wl0 {
+    0% {
+      stroke-dashoffset: 1;
+      opacity: 1;
+    }
+    10% {
+      stroke-dashoffset: 0;
+    }
+    84% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    94% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+    94.5% {
+      stroke-dashoffset: 1.5;
+      opacity: 0;
+    }
+    95%,
+    100% {
+      stroke-dashoffset: 1.5;
+      opacity: 1;
+    }
+  }
+  @keyframes il-wl1 {
+    0%,
+    11.5% {
+      stroke-dashoffset: 1.5;
+      opacity: 1;
+    }
+    12% {
+      stroke-dashoffset: 1;
+    }
+    22% {
+      stroke-dashoffset: 0;
+    }
+    84% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    94% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+    94.5% {
+      stroke-dashoffset: 1.5;
+      opacity: 0;
+    }
+    95%,
+    100% {
+      stroke-dashoffset: 1.5;
+      opacity: 1;
+    }
+  }
+  @keyframes il-wl2 {
+    0%,
+    23.5% {
+      stroke-dashoffset: 1.5;
+      opacity: 1;
+    }
+    24% {
+      stroke-dashoffset: 1;
+    }
+    34% {
+      stroke-dashoffset: 0;
+    }
+    84% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    94% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+    94.5% {
+      stroke-dashoffset: 1.5;
+      opacity: 0;
+    }
+    95%,
+    100% {
+      stroke-dashoffset: 1.5;
+      opacity: 1;
+    }
+  }
+  @keyframes il-wl3 {
+    0%,
+    35.5% {
+      stroke-dashoffset: 1.5;
+      opacity: 1;
+    }
+    36% {
+      stroke-dashoffset: 1;
+    }
+    46% {
+      stroke-dashoffset: 0;
+    }
+    84% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    94% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+    94.5% {
+      stroke-dashoffset: 1.5;
+      opacity: 0;
+    }
+    95%,
+    100% {
+      stroke-dashoffset: 1.5;
+      opacity: 1;
+    }
+  }
+  @keyframes il-wl4 {
+    0%,
+    47.5% {
+      stroke-dashoffset: 1.5;
+      opacity: 1;
+    }
+    48% {
+      stroke-dashoffset: 1;
+    }
+    58% {
+      stroke-dashoffset: 0;
+    }
+    84% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    94% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+    94.5% {
+      stroke-dashoffset: 1.5;
+      opacity: 0;
+    }
+    95%,
+    100% {
+      stroke-dashoffset: 1.5;
+      opacity: 1;
+    }
+  }
+  @keyframes il-writer {
+    0% {
+      transform: translate(92px, 66px);
+    }
+    10% {
+      transform: translate(148px, 66px);
+    }
+    12% {
+      transform: translate(92px, 80px);
+    }
+    22% {
+      transform: translate(148px, 80px);
+    }
+    24% {
+      transform: translate(92px, 94px);
+    }
+    34% {
+      transform: translate(148px, 94px);
+    }
+    36% {
+      transform: translate(92px, 108px);
+    }
+    46% {
+      transform: translate(148px, 108px);
+    }
+    48% {
+      transform: translate(92px, 122px);
+    }
+    58% {
+      transform: translate(126px, 122px);
+    }
+    66%,
+    90% {
+      transform: translate(150px, 132px);
+    }
+    100% {
+      transform: translate(92px, 66px);
+    }
+  }
+  @keyframes il-signature {
+    0%,
+    6% {
+      stroke-dashoffset: 1.5;
+      opacity: 1;
+    }
+    6.5% {
+      stroke-dashoffset: 1;
+    }
+    34% {
+      stroke-dashoffset: 0;
+    }
+    86% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    95% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+    95.5% {
+      stroke-dashoffset: 1.5;
+      opacity: 0;
+    }
+    96%,
+    100% {
+      stroke-dashoffset: 1.5;
+      opacity: 1;
+    }
+  }
+  @keyframes il-stamp {
+    0%,
+    40% {
+      transform: scale(1.8);
+      opacity: 0;
+    }
+    48% {
+      transform: scale(0.9);
+      opacity: 1;
+    }
+    53% {
+      transform: scale(1);
+    }
+    86% {
+      opacity: 1;
+    }
+    95%,
+    100% {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
+  @keyframes il-tick0 {
+    0%,
+    8% {
+      stroke-dashoffset: 1.5;
+      opacity: 1;
+    }
+    8.5% {
+      stroke-dashoffset: 1;
+    }
+    14% {
+      stroke-dashoffset: 0;
+    }
+    84% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    94% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+    94.5% {
+      stroke-dashoffset: 1.5;
+      opacity: 0;
+    }
+    95%,
+    100% {
+      stroke-dashoffset: 1.5;
+      opacity: 1;
+    }
+  }
+  @keyframes il-tick1 {
+    0%,
+    20% {
+      stroke-dashoffset: 1.5;
+      opacity: 1;
+    }
+    20.5% {
+      stroke-dashoffset: 1;
+    }
+    26% {
+      stroke-dashoffset: 0;
+    }
+    84% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    94% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+    94.5% {
+      stroke-dashoffset: 1.5;
+      opacity: 0;
+    }
+    95%,
+    100% {
+      stroke-dashoffset: 1.5;
+      opacity: 1;
+    }
+  }
+  @keyframes il-tick2 {
+    0%,
+    32% {
+      stroke-dashoffset: 1.5;
+      opacity: 1;
+    }
+    32.5% {
+      stroke-dashoffset: 1;
+    }
+    38% {
+      stroke-dashoffset: 0;
+    }
+    84% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    94% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+    94.5% {
+      stroke-dashoffset: 1.5;
+      opacity: 0;
+    }
+    95%,
+    100% {
+      stroke-dashoffset: 1.5;
+      opacity: 1;
+    }
+  }
+  @keyframes il-tick3 {
+    0%,
+    44% {
+      stroke-dashoffset: 1.5;
+      opacity: 1;
+    }
+    44.5% {
+      stroke-dashoffset: 1;
+    }
+    50% {
+      stroke-dashoffset: 0;
+    }
+    84% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    94% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+    94.5% {
+      stroke-dashoffset: 1.5;
+      opacity: 0;
+    }
+    95%,
+    100% {
+      stroke-dashoffset: 1.5;
+      opacity: 1;
+    }
+  }
+  @keyframes il-coin0 {
+    0%,
+    6% {
+      transform: translateY(-80px);
+      opacity: 0;
+    }
+    6.5% {
+      opacity: 1;
+    }
+    12% {
+      transform: translateY(0);
+    }
+    84% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    94%,
+    100% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+  }
+  @keyframes il-coin1 {
+    0%,
+    16% {
+      transform: translateY(-80px);
+      opacity: 0;
+    }
+    16.5% {
+      opacity: 1;
+    }
+    22% {
+      transform: translateY(0);
+    }
+    84% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    94%,
+    100% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+  }
+  @keyframes il-coin2 {
+    0%,
+    26% {
+      transform: translateY(-80px);
+      opacity: 0;
+    }
+    26.5% {
+      opacity: 1;
+    }
+    32% {
+      transform: translateY(0);
+    }
+    84% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    94%,
+    100% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+  }
+  @keyframes il-letter {
+    0%,
+    12% {
+      transform: translateY(0);
+    }
+    30%,
+    82% {
+      transform: translateY(30px);
+    }
+    94%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes il-flap-back {
+    0%,
+    30% {
+      transform: scaleY(1);
+      opacity: 1;
+    }
+    36% {
+      opacity: 1;
+    }
+    36.1% {
+      opacity: 0;
+    }
+    42%,
+    70% {
+      transform: scaleY(-1);
+    }
+    75% {
+      opacity: 0;
+    }
+    75.1% {
+      opacity: 1;
+    }
+    80%,
+    100% {
+      transform: scaleY(1);
+      opacity: 1;
+    }
+  }
+  @keyframes il-flap-front {
+    0%,
+    30% {
+      transform: scaleY(1);
+      opacity: 0;
+    }
+    36% {
+      opacity: 0;
+    }
+    36.1% {
+      opacity: 1;
+    }
+    42%,
+    70% {
+      transform: scaleY(-1);
+    }
+    75% {
+      opacity: 1;
+    }
+    75.1% {
+      opacity: 0;
+    }
+    80%,
+    100% {
+      transform: scaleY(1);
+      opacity: 0;
+    }
+  }
+  @keyframes il-magnify {
+    0%,
+    100% {
+      transform: translate(98px, 64px);
+    }
+    12% {
+      transform: translate(142px, 64px);
+    }
+    15% {
+      transform: translate(98px, 80px);
+    }
+    27% {
+      transform: translate(142px, 80px);
+    }
+    30% {
+      transform: translate(98px, 96px);
+    }
+    40%,
+    88% {
+      transform: translate(126px, 96px);
+    }
+  }
+  @keyframes il-sway {
+    0%,
+    100% {
+      transform: rotate(-3deg);
+    }
+    50% {
+      transform: rotate(3deg);
+    }
+  }
 }
 
 @layer base {

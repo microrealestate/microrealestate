@@ -65,8 +65,13 @@ export default function SignInForm({ signUpAvailable }) {
           return (
             <Form className="space-y-10 w-full">
               <div className="p-5 w-full m-auto space-y-6 md:p-0 md:max-w-sm">
-                <div className="pb-5 text-2xl font-medium text-secondary-foreground">
-                  {t('Sign in to your account')}
+                <div className="space-y-2 pb-5">
+                  <div className="text-2xl font-medium text-secondary-foreground">
+                    {t('Welcome back')}
+                  </div>
+                  <p className="text-muted-foreground">
+                    {t('Sign in to manage your properties, tenants and rents.')}
+                  </p>
                 </div>
                 <TextField
                   id="email"
@@ -83,9 +88,7 @@ export default function SignInForm({ signUpAvailable }) {
                   autoComplete="current-password"
                 />
                 <div className="text-right">
-                  <Link href="/forgotpassword" data-cy="forgotpassword">
-                    {t('Forgot password?')}
-                  </Link>
+                  <Link href="/forgotpassword">{t('Forgot password?')}</Link>
                 </div>
                 <SubmitButton label={t('Sign in')} className="w-1/2" />
               </div>
@@ -94,11 +97,9 @@ export default function SignInForm({ signUpAvailable }) {
         }}
       </Formik>
       {signUpAvailable && (
-        <div className="absolute mt-0 bottom-10 flex flex-col items-center w-full">
-          {t("Haven't created an account yet?")}
-          <Link href="/signup" data-cy="signup">
-            {t('Create an account')}
-          </Link>
+        <div className="mt-10 flex flex-col items-center w-full">
+          {t('New here?')}
+          <Link href="/signup">{t('Create an account')}</Link>
         </div>
       )}
     </>

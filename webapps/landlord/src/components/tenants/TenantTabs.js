@@ -34,7 +34,7 @@ function TenantTabs({ onSubmit, readOnly }) {
   return (
     <>
       <Tabs defaultValue="tenant">
-        <TabsList className="flex items-start justify-start h-auto w-auto overflow-x-auto">
+        <TabsList className="flex items-start justify-start size-auto overflow-x-auto">
           <TabsTrigger value="tenant" className="min-w-48 sm:w-full">
             {t('Tenant')}
           </TabsTrigger>

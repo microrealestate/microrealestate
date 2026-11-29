@@ -150,7 +150,6 @@ function RentalActivity() {
       title={t('Rental activity')}
       toolbar={<TopBar onSearch={handleSearch} />}
       loading={isLoading}
-      dataCy="rentalActivityPage"
     >
       <Tabs defaultValue="incoming">
         <TabsList className="flex items-start justify-start h-auto w-full overflow-x-auto">

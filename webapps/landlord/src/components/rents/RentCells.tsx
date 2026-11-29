@@ -5,6 +5,7 @@ import type { RentEmailName } from '@microrealestate/shared';
 import moment from 'moment';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
+import { getPeriod } from '@/utils';
 import Status, { type StatusVariant } from '../Status';
 import { RENT_DOCUMENTS } from './rentDocuments';
 import {
@@ -12,9 +13,10 @@ import {
   paidPercent,
   type RentStatusValue,
   rentPropertyList,
-  rentStatus
+  rentStatus,
+  showsPeriod
 } from './rentView';
-import type { MonthRent } from './types';
+import type { MonthRent, PagePeriod } from './types';
 
 export function Money({
   value,
@@ -31,6 +33,43 @@ export function Money({
   );
 }
 
+export function RentDueDate({
+  rent,
+  pagePeriod,
+  layout = 'inline',
+  className
+}: {
+  rent: MonthRent;
+  pagePeriod: PagePeriod;
+  layout?: 'inline' | 'stacked';
+  className?: string;
+}) {
+  const t = useTranslations('common');
+  if (!rent.dueDate) return null;
+
+  const date = moment(rent.dueDate).format('L');
+  const period = showsPeriod(rent, pagePeriod)
+    ? getPeriod(t, rent.term, rent.occupant.rentFrequency)
+    : null;
+  if (layout === 'stacked') {
+    return (
+      <>
+        <div className="tabular-nums">{date}</div>
+        {period ? (
+          <div className="text-xs text-muted-foreground">{period}</div>
+        ) : null}
+      </>
+    );
+  }
+  return (
+    <div className={cn('text-muted-foreground', className)}>
+      {period
+        ? t('{period} - due {date}', { period, date })
+        : t('Due {date}', { date })}
+    </div>
+  );
+}
+
 export function LeftToPay({
   rent,
   layout = 'inline',
@@ -43,10 +82,9 @@ export function LeftToPay({
   const t = useTranslations('common');
   const formatNumber = useFormatNumber();
   const left = leftToPay(rent);
-  const dataCy = { 'data-cy': 'rent-left', 'data-cy-amount': left };
   if (left < 0 && layout === 'stacked') {
     return (
-      <span {...dataCy} className="inline-flex flex-col items-end">
+      <span className="inline-flex flex-col items-end">
         <span
           className={cn(
             'tabular-nums whitespace-nowrap font-medium text-success',
@@ -68,10 +106,7 @@ export function LeftToPay({
     tone = 'text-muted-foreground';
   }
   return (
-    <span
-      {...dataCy}
-      className={cn('tabular-nums whitespace-nowrap', tone, className)}
-    >
+    <span className={cn('tabular-nums whitespace-nowrap', tone, className)}>
       {content}
     </span>
   );
@@ -166,7 +201,7 @@ export function RentStatusBadge({ rent }: { rent: MonthRent }) {
   const labels = useRentStatusLabels();
   const status = rentStatus(rent);
   return (
-    <span data-cy="rent-status" data-cy-value={rent.status}>
+    <span>
       <Status variant={VARIANTS[status]}>{labels[status]}</Status>
     </span>
   );

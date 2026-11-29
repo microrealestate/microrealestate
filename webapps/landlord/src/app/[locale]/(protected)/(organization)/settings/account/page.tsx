@@ -21,7 +21,6 @@ function AccountSettings() {
     <Page
       title={t('My profile')}
       description={t('Your name, email address and password.')}
-      dataCy="accountPage"
     >
       <div className="space-y-6">
         <Card>

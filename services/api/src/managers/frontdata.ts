@@ -5,10 +5,16 @@ import type {
   PropertyType,
   Rent,
   RentEmailName,
+  RentFrequency,
   TenantType
 } from '@microrealestate/shared';
-import { RENT_EMAIL_NAMES, RENT_NOTICE_NAMES } from '@microrealestate/shared';
+import {
+  RENT_EMAIL_NAMES,
+  RENT_NOTICE_NAMES,
+  rentFrequencyOf
+} from '@microrealestate/shared';
 import moment from 'moment';
+import { rentDueDateOf } from '../queries/rents';
 
 type RentEmailStatusMap = Record<
   string,
@@ -62,7 +68,6 @@ export function toRentData(
   rentToReturn.extracharge = debts.extracharge;
   rentToReturn.noteextracharge = debts.noteextracharge;
 
-  // Get the first vat rate found in vats.
   const vatRate = rent.vats?.length
     ? (rent.vats.filter((vat) => vat.origin === 'contract')[0]?.rate ?? 0)
     : 0;
@@ -89,17 +94,23 @@ export function toRentData(
     .filter((vat) => vat.origin === 'contract')
     .reduce((total, vat) => total + vat.amount, 0);
 
-  // payment status
+  const dueDate = inputOccupant && rentDueDateOf(rent, inputOccupant);
+  if (dueDate) {
+    rentToReturn.dueDate = DateFormat.formatDate(dueDate);
+  }
+
+  const isDue = dueDate
+    ? !moment().isBefore(dueDate, 'day')
+    : rentMoment.isSameOrBefore(moment(), 'month');
   if (rentToReturn.totalAmount <= 0 || rentToReturn.newBalance >= 0) {
     rentToReturn.status = 'paid';
   } else if (rentToReturn.payment > 0) {
     rentToReturn.status = 'partiallypaid';
-  } else if (rentMoment.isSameOrBefore(moment(), 'month')) {
+  } else if (isDue) {
     rentToReturn.status = 'notpaid';
   }
 
   if (inputOccupant) {
-    // email status
     if (emailStatus) {
       const sent = (name: RentEmailName) => emailStatus[name] ?? [];
       const status = {} as Record<RentEmailName, boolean>;
@@ -139,7 +150,6 @@ export function toRentData(
     rentToReturn.vatRatio = occupant.vatRatio;
     rentToReturn.uid = `${occupant._id}|${rentMoment.month() + 1}|${rentMoment.year()}`;
 
-    // count number of month rent not paid
     let endCounting = false;
     inputOccupant.rents
       .reverse()
@@ -185,13 +195,38 @@ export function toRentData(
   return rentToReturn;
 }
 
+export function toLeaseData(
+  dbLease: Omit<LeaseType, '_id' | 'realmId'> & {
+    _id: unknown;
+    realmId: unknown;
+  },
+  usedByTenants = false
+): API.Landlord.Lease.LeaseData {
+  const { timeRange, ...lease } = dbLease;
+  return {
+    ...lease,
+    _id: String(dbLease._id),
+    realmId: String(dbLease.realmId),
+    rentFrequency: timeRange,
+    usedByTenants
+  };
+}
+
+export function toLeaseDoc<T extends { rentFrequency?: RentFrequency }>(
+  body: T
+): Omit<T, 'rentFrequency'> & { timeRange?: RentFrequency } {
+  const { rentFrequency, ...lease } = body;
+  return rentFrequency === undefined
+    ? lease
+    : { ...lease, timeRange: rentFrequency };
+}
+
 export function toOccupantData(
   inputOccupant: TenantType<string, string | LeaseType, string | PropertyType>
 ): API.Landlord.Tenant.OccupantData {
   const occupant = JSON.parse(JSON.stringify(inputOccupant));
 
-  // set default values for occupant
-  occupant.frequency = occupant.frequency || 'months';
+  occupant.rentFrequency = rentFrequencyOf(occupant.leaseId);
   occupant.street1 = occupant.street1 || '';
   occupant.street2 = occupant.street2 || '';
   occupant.zipCode = occupant.zipCode || '';
@@ -230,7 +265,6 @@ export function toOccupantData(
 
   occupant.hasContactEmails = occupant.contactEmails.length > 0;
 
-  // Compute if contract is completed
   occupant.status = 'inprogress';
   occupant.terminated = false;
   const currentDate = moment();
@@ -243,8 +277,8 @@ export function toOccupantData(
     occupant.status = 'stopped';
   }
 
-  if (occupant.leaseId) {
-    occupant.lease = occupant.leaseId;
+  if (occupant.leaseId && typeof occupant.leaseId === 'object') {
+    occupant.lease = toLeaseData(occupant.leaseId);
     occupant.leaseId = occupant.leaseId._id;
   }
 

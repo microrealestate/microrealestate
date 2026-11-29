@@ -13,19 +13,11 @@ export default function LeaseTabs({ onSubmit }) {
   const t = useTranslations('common');
   return (
     <Tabs defaultValue="contract">
-      <TabsList className="flex items-start justify-start h-auto w-auto overflow-x-auto">
-        <TabsTrigger
-          value="contract"
-          className="min-w-48 sm:w-full"
-          data-cy="tabContractInfo"
-        >
+      <TabsList className="flex items-start justify-start size-auto overflow-x-auto">
+        <TabsTrigger value="contract" className="min-w-48 sm:w-full">
           {t('Contract')}
         </TabsTrigger>
-        <TabsTrigger
-          value="documents"
-          className="min-w-48 sm:w-full"
-          data-cy="tabContractTemplates"
-        >
+        <TabsTrigger value="documents" className="min-w-48 sm:w-full">
           {t('Documents')}
         </TabsTrigger>
       </TabsList>

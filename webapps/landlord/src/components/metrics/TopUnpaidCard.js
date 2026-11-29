@@ -1,5 +1,7 @@
 import { Button } from '@microrealestate/commonui/components/ui/button';
-import { useQuery } from '@tanstack/react-query';
+import { bucketBounds } from '@microrealestate/commonui/components/ui/PeriodRangePicker';
+import { cn } from '@microrealestate/commonui/utils';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { observer } from 'mobx-react-lite';
 import moment from 'moment';
 import { useTranslations } from 'next-intl';
@@ -7,50 +9,56 @@ import { LuTriangleAlert } from 'react-icons/lu';
 import { useRouter } from '@/i18n/navigation';
 import { useStore } from '@/providers/StoreProvider';
 import { fetchTopUnpaid, QueryKeys } from '../../utils/restcalls';
-import { DashboardCard } from '../dashboard/DashboardCard';
+import { DashboardCard, DashboardCardEmpty } from '../dashboard/DashboardCard';
 import NumberFormat from '../NumberFormat';
 
-function TopUnpaidCard() {
+/**
+ * The tenants who owe the most on the rents due in the current period of
+ * `unit`
+ * @param {{ unit: import('@microrealestate/shared').PeriodUnit }} props
+ */
+function TopUnpaidCard({ unit }) {
   const t = useTranslations('common');
   const store = useStore();
   const router = useRouter();
-  const currentMonth = moment();
-  const from = currentMonth.clone().startOf('month').format('YYYY-MM-DD');
-  const to = currentMonth.clone().endOf('month').format('YYYY-MM-DD');
+  const bounds = bucketBounds(moment(), unit);
+  const from = bounds.from.format('YYYY-MM-DD');
+  const to = bounds.to.format('YYYY-MM-DD');
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: [
-      QueryKeys.TOP_UNPAID,
-      currentMonth.year(),
-      currentMonth.month() + 1
-    ],
-    queryFn: () =>
-      fetchTopUnpaid(currentMonth.month() + 1, currentMonth.year()),
+  const { data, isLoading, error, isPlaceholderData } = useQuery({
+    queryKey: [QueryKeys.TOP_UNPAID, unit, from],
+    queryFn: () => fetchTopUnpaid({ from, to }),
     refetchOnMount: 'always',
-    retry: 3
+    retry: 3,
+    placeholderData: keepPreviousData
   });
 
   const handleClick = (tenant, rent) => () => {
     store.rent.setSelected(rent);
-    router.push(`/rents?from=${from}&to=${to}&search=${tenant.name}`);
+    router.push(
+      `/rents?unit=${unit}&from=${from}&to=${to}&search=${tenant.name}`
+    );
   };
-
-  if (!isLoading && (!data || data.length === 0)) {
-    return null;
-  }
 
   return (
     <DashboardCard
-      Icon={data?.length ? LuTriangleAlert : null}
-      title={data?.length ? t('Top 5 of not paid rents') : ''}
-      description={
-        data?.length ? t('Tenants with the highest unpaid balance') : ''
-      }
+      className={cn(isPlaceholderData && 'pointer-events-none opacity-60')}
+      Icon={LuTriangleAlert}
+      title={t('Top 5 of not paid rents')}
+      description={t('Tenants with the highest unpaid balance')}
       loading={isLoading}
-      renderContent={() =>
-        error ? (
-          '-'
-        ) : (
+      renderContent={() => {
+        if (error) {
+          return '-';
+        }
+        if (!data?.length) {
+          return (
+            <DashboardCardEmpty>
+              {t('Every rent due is paid')}
+            </DashboardCardEmpty>
+          );
+        }
+        return (
           <div className="flex flex-col gap-2 min-h-24 md:min-h-48">
             {data.map(({ tenant, balance, rent }) => (
               <div
@@ -64,17 +72,12 @@ function TopUnpaidCard() {
                 >
                   {tenant.name}
                 </Button>
-                <NumberFormat
-                  value={balance}
-                  withColor
-                  className="font-semibold"
-                  abs
-                />
+                <NumberFormat value={balance} className="font-semibold" abs />
               </div>
             ))}
           </div>
-        )
-      }
+        );
+      }}
     />
   );
 }

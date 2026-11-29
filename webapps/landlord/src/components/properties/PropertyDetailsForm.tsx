@@ -141,8 +141,7 @@ function CustomFieldRow({
             onClick={startEditing}
             aria-label={t('Rename {name}', { name })}
             title={t('Rename {name}', { name })}
-            className="flex items-center gap-1.5 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            data-cy={`editCustomField${index}`}
+            className="flex items-center gap-1.5 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span>{name}</span>
             <LuPencil className="size-3.5" aria-hidden />
@@ -164,7 +163,6 @@ function CustomFieldRow({
             event.preventDefault();
             onRemove();
           }}
-          data-cy={`removeCustomField${index}`}
         >
           <LuX className="size-4" />
         </Button>
@@ -203,7 +201,6 @@ function CustomFieldList() {
                 event.preventDefault();
                 arrayHelpers.push({ key: nanoid(), label: '', value: '' });
               }}
-              data-cy="addCustomField"
             >
               <LuCirclePlus className="size-4" />
               {t('Add a field')}

@@ -12,11 +12,6 @@ declare global {
   }
 }
 
-/**
- * Method override middleware for X-HTTP-Method-Override header
- * Only applies to POST requests by default
- * Handles comma-separated header values
- */
 export default function methodOverride(): RequestHandler {
   return function methodOverrideMiddleware(
     req: Request,
@@ -25,16 +20,13 @@ export default function methodOverride(): RequestHandler {
   ) {
     req.originalMethod = req.originalMethod || req.method;
 
-    // Only apply to POST requests
     if (req.originalMethod !== 'POST') {
       return next();
     }
 
-    // Get the override method from header
     const headerValue = req.headers[HEADER_NAME.toLowerCase()];
 
     if (headerValue) {
-      // Handle string | string[] type for headers
       const headerString = Array.isArray(headerValue)
         ? headerValue[0]
         : headerValue;

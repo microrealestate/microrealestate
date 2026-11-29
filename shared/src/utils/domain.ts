@@ -1,8 +1,3 @@
-/**
- * Strips the protocol prefix and any path from a user-typed domain, leaving
- * `hostname[:port]`. The api validates the result again server-side; the
- * client uses it so what is submitted matches what is displayed.
- */
 export function cleanDomain(raw: string): string {
   return raw
     .replace(/^https?:\/\//, '')
@@ -30,10 +25,6 @@ export type ParsedDomain = {
   isLocal: boolean;
 };
 
-/**
- * Shared by the landlord form and the api so both apply the same web server
- * rules.
- */
 export function parseDomain(domain: string): ParsedDomain {
   const match = cleanDomain(domain || '').match(/^(.*?)(?::(\d+))?$/);
   const host = (match?.[1] || '').toLowerCase();
@@ -43,10 +34,6 @@ export function parseDomain(domain: string): ParsedDomain {
   return { host, port, valid: isValidDomain(domain), isIP, isLocal };
 }
 
-/**
- * HTTPS needs a certificate from ACME, which is only issued for a public
- * hostname served on the standard ports.
- */
 export function canEnableHttps(domain: string): boolean {
   const { port, valid, isLocal } = parseDomain(domain);
   return valid && !isLocal && !port;

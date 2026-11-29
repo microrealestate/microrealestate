@@ -9,7 +9,7 @@ function ForcedChangePassword() {
   const t = useTranslations('common');
 
   return (
-    <Page className="md:w-xl space-y-4" dataCy="changePasswordPage">
+    <Page className="md:w-xl space-y-4">
       <div className="text-center md:text-left text-2xl font-medium">
         {t('Choose a new password')}
       </div>

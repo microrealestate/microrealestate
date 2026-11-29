@@ -1,3 +1,4 @@
+import type { FormErrorMessage } from '../../config/yupConfig';
 import '../../config/yupConfig';
 import { useField, useFormikContext } from 'formik';
 import { useTranslations } from 'next-intl';
@@ -32,9 +33,9 @@ export default function useFormError({ name } = { name: '' }) {
       return t(meta.error || 'Invalid field');
     }
 
-    if (Array.isArray(meta.error)) {
-      const [key, data] = meta.error as [string, Record<string, string>];
-      return t(key, data);
+    const message = meta.error as unknown as FormErrorMessage | undefined;
+    if (message && typeof message === 'object' && 'key' in message) {
+      return t(message.key, message.values as Record<string, string>);
     }
 
     return t('Invalid field');

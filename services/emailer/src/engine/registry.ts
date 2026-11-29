@@ -28,7 +28,6 @@ function validate(all: EmailDefinition[]): void {
     _byName.set(name, definition);
   }
 
-  // `name: EmailName` covers the other direction: a definition cannot use an unlisted name.
   for (const name of EMAIL_NAMES) {
     if (!_byName.has(name)) {
       throw new Error(`no email definition for ${name}`);

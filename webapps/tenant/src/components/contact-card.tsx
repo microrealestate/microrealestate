@@ -211,7 +211,7 @@ export default async function ContactCard({
 
   if (showCard) {
     return (
-      <Card className="shadow" data-cy="contact-card">
+      <Card className="shadow-sm">
         <CardHeader className="pb-3">
           <div className="text-xl font-semibold">{contactInfo.name}</div>
         </CardHeader>
@@ -229,7 +229,7 @@ export default async function ContactCard({
   }
 
   return (
-    <div className="flex flex-col gap-4" data-cy="contact-card">
+    <div className="flex flex-col gap-4">
       <div className="text-xl font-semibold">{contactInfo.name}</div>
       <ContactRows
         contacts={contactInfo.contacts}

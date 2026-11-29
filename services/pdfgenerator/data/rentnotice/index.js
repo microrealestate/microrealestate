@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { DateFormat } from '@microrealestate/common';
+import { rentDueDate } from '@microrealestate/shared';
 import fileUrl from 'file-url';
 import moment from 'moment';
 import { TEMPLATES_DIRECTORY } from '../../src/directories';
@@ -18,18 +19,9 @@ export async function get(params) {
   const beginDate = moment(data.tenant.contract.beginDate);
 
   data.tenant.rents.forEach((rent) => {
-    let dueDate = moment(rent.term, 'YYYYMMDDHH');
-    if (data.tenant.contract.lease.timeRange === 'years') {
-      dueDate.add(1, 'months');
-    } else if (data.tenant.contract.lease.timeRange === 'months') {
-      dueDate.add(10, 'days');
-    } else if (data.tenant.contract.lease.timeRange === 'weeks') {
-      dueDate.add(2, 'days');
-    }
-    utils.avoidWeekend(dueDate);
-    if (dueDate.isBefore(beginDate)) {
-      dueDate = moment(beginDate);
-    }
+    const dueDate = moment(
+      rentDueDate(rent.term, data.tenant.contract.lease, beginDate.toDate())
+    );
     rent.dueDate = dueDate.format(DateFormat.DATE_FORMAT);
     rent.documentDate = momentToday.format(DateFormat.DATE_FORMAT);
     if (momentToday.isAfter(dueDate)) {

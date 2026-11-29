@@ -27,15 +27,13 @@ export function TenantShell({ children }: { children: ReactNode }) {
         label: t('Notices and receipts'),
         pathname: '/noticesandreceipts',
         subPathnames: ['/noticesandreceipts/[tenantId]'],
-        Icon: BsReceipt,
-        dataCy: 'noticesandreceiptsNav'
+        Icon: BsReceipt
       },
       {
         key: 'contactus',
         label: t('Contact us'),
         pathname: '/contactus',
-        Icon: LuMail,
-        dataCy: 'contactusNav'
+        Icon: LuMail
       }
     ],
     [t]

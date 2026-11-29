@@ -21,11 +21,6 @@ let failedQueue: Array<{
   reject: (error: unknown) => void;
 }> = [];
 
-/**
- * Processes the failed requests queue by resolving or rejecting them.
- * @param error The error to reject the queue with (if refresh failed).
- * @param token The new access token to resolve the queue with (if refresh succeeded).
- */
 function processQueue(error: unknown, token: string | null = null) {
   failedQueue.forEach((prom) => {
     if (error) {
@@ -50,12 +45,6 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-/**
- * Determines if a token refresh should be attempted based on the error response.
- * @param error The Axios error received.
- * @param originalRequest The original request configuration.
- * @returns True if the error is 401 and it's not a login or refresh request.
- */
 function shouldRefreshToken(
   error: AxiosError,
   originalRequest: InternalAxiosRequestConfig & { _retry?: boolean }
@@ -76,11 +65,6 @@ function shouldRefreshToken(
   );
 }
 
-/**
- * Queues the request and waits for a new token before retrying.
- * @param originalRequest The original request configuration.
- * @returns A promise that resolves to the retried request.
- */
 async function waitAndRetryRequest(
   originalRequest: InternalAxiosRequestConfig
 ) {
@@ -91,11 +75,6 @@ async function waitAndRetryRequest(
   return apiClient(originalRequest);
 }
 
-/**
- * Performs the token refresh and retries the original request.
- * @param originalRequest The original request configuration.
- * @returns A promise that resolves to the retried request.
- */
 async function handleTokenRefresh(
   originalRequest: InternalAxiosRequestConfig & { _retry?: boolean }
 ) {
@@ -151,10 +130,6 @@ apiClient.interceptors.response.use(
   }
 );
 
-/**
- * Sets the default Authorization header for all future requests.
- * @param accessToken The new access token (or null to clear it).
- */
 export function setAccessToken(accessToken: string | null) {
   if (accessToken) {
     apiClient.defaults.headers.common.Authorization = `Bearer ${accessToken}`;

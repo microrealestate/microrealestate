@@ -25,7 +25,6 @@ export const signIn = Middlewares.asyncWrapper(async (req, res) => {
   }
 
   if (email.includes(';') || email.includes('=')) {
-    // ; and = are needed as separators in the redis payload
     logger.error('email contains unsupported characters');
     throw new ServiceError('unsupported email', 422);
   }
@@ -41,7 +40,7 @@ export const signIn = Middlewares.asyncWrapper(async (req, res) => {
   const otp = nanoid();
   const now = new Date();
   const createdAt = now.getTime();
-  const expiresAt = createdAt + 5 * 60 * 1000; // 5m
+  const expiresAt = createdAt + 5 * 60 * 1000;
   await Service.getInstance().redisClient.set(
     otp,
     `createdAt=${createdAt};expiresAt=${expiresAt};email=${email}`
@@ -51,7 +50,6 @@ export const signIn = Middlewares.asyncWrapper(async (req, res) => {
     `create a new OTP ${otp} for email ${email} and domain ${req.hostname}`
   );
 
-  // send email
   try {
     await axios.post(
       `${EMAILER_URL}/otp`,
@@ -76,7 +74,6 @@ export const signIn = Middlewares.asyncWrapper(async (req, res) => {
     logger.error('cannot send otp email to tenant', error);
   }
 
-  // always return 204 to avoid email enumeration
   res.sendStatus(204);
 });
 
@@ -181,7 +178,6 @@ export const getSession = Middlewares.asyncWrapper(async (req, res) => {
   try {
     decoded = jwt.verify(sessionToken, ACCESS_TOKEN_SECRET);
   } catch (error) {
-    // covers keys written before they had a TTL
     await Service.getInstance().redisClient.del(sessionToken);
     throw new ServiceError(error, 401);
   }

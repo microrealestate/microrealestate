@@ -1,15 +1,9 @@
-// TODO: remove momentjs and use date-fns
-// TODO: import only the locale needed
-import 'moment/locale/fr';
-import 'moment/locale/pt';
-import 'moment/locale/de';
-import 'moment/locale/es';
-import type { API, LeaseTimeRange } from '@microrealestate/shared';
+import type { API, RentFrequency } from '@microrealestate/shared';
 import moment from 'moment';
 import type { Lease } from '@/types';
 
 export function getMoment(locale: string) {
-  const lang = locale.split('-')[0] ?? 'en';
+  const lang = locale.toLowerCase();
   return (date: Date | string, pattern?: string) => {
     if (pattern) {
       return moment(date, pattern).locale(lang);
@@ -18,7 +12,16 @@ export function getMoment(locale: string) {
   };
 }
 
-export function getFormatTimeRange(locale: string, timeRange?: LeaseTimeRange) {
+export function getFormatDate(locale: string) {
+  const m = getMoment(locale);
+  return (date: Date | string) => m(date).format('L');
+}
+
+export function getFormatTimeRange(
+  locale: string,
+  timeRange: RentFrequency | undefined,
+  t: (key: string, values: Record<string, string>) => string
+) {
   const m = getMoment(locale);
   return (term: number) => {
     const momentTerm = m(String(term), 'YYYYMMDDHH');
@@ -29,6 +32,11 @@ export function getFormatTimeRange(locale: string, timeRange?: LeaseTimeRange) {
         return momentTerm.format('Wo');
       case 'months':
         return momentTerm.format('MMMM YYYY');
+      case 'quarters':
+        return t('Q{quarter} {year}', {
+          quarter: momentTerm.format('Q'),
+          year: momentTerm.format('YYYY')
+        });
       case 'years':
         return momentTerm.format('YYYY');
       default:
@@ -49,7 +57,7 @@ export function toUILease(tenant: API.Tenant.TenantDataType): Lease {
     terminationDate: tenant.lease.terminationDate
       ? new Date(tenant.lease.terminationDate)
       : undefined,
-    timeRange: tenant.lease.timeRange,
+    rentFrequency: tenant.lease.rentFrequency,
     status: tenant.lease.status,
     rent: tenant.lease.rent,
     remainingIterations: tenant.lease.remainingIterations,
@@ -61,6 +69,9 @@ export function toUILease(tenant: API.Tenant.TenantDataType): Lease {
       type: property.type
     })),
     balance: tenant.lease.balance,
+    unpaidCount: tenant.lease.unpaidCount,
+    dueDate: tenant.lease.dueDate,
+    late: tenant.lease.late,
     deposit: tenant.lease.deposit,
     receipts: tenant.lease.receipts.map((receipt) => ({
       id: String(receipt.term),

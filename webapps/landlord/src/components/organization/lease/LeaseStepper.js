@@ -37,9 +37,7 @@ export default function LeaseStepper({ onSubmit }) {
       await onSubmit({ ...leasePart, stepperMode: true });
       setValidSteps([true, false]);
       setActiveStep(activeStep + 1);
-    } catch (_error) {
-      // do nothing on error
-    }
+    } catch (_error) {}
   };
 
   const handleEnd = async () => {
@@ -47,9 +45,7 @@ export default function LeaseStepper({ onSubmit }) {
       await onSubmit({ stepperMode: false });
       setValidSteps([true, true]);
       goBack('/settings/contracts');
-    } catch (_error) {
-      // do nothing on error
-    }
+    } catch (_error) {}
   };
 
   const handleStepperChange = (stepIndex) => {

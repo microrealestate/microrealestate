@@ -16,7 +16,6 @@ import FormField from './FormField';
 export const DEFAULT_MIN_DATE = moment('1900-01-01', 'YYYY-MM-DD');
 export const DEFAULT_MAX_DATE = moment('2100-01-01', 'YYYY-MM-DD');
 
-// iOS Safari: fill the row, left-align the date, keep height when empty.
 export const NATIVE_DATE_INPUT_CLASS =
   'block min-w-0 min-h-10 appearance-none text-left [&::-webkit-date-and-time-value]:text-left [&::-webkit-date-and-time-value]:min-h-6 [&::-webkit-date-and-time-value]:m-0';
 
@@ -49,7 +48,6 @@ export function DateField({
     ? moment(field.value).toDate()
     : (props?.defaultMonth?.toDate() ?? props?.min?.toDate());
 
-  // Update input value when field value changes
   useEffect(() => {
     if (field.value) {
       setInputValue(moment(field.value).format('L'));
@@ -85,33 +83,27 @@ export function DateField({
     const value = e.target.value;
     const isDeleting = value.length < previousInputLength;
 
-    // Get the current locale format and determine separators
     const localeFormat = moment.localeData().longDateFormat('L');
     const separators = localeFormat.match(/[^\w]/g) || ['/'];
     const primarySeparator = separators[0];
 
-    // Allow only numbers and the locale's separator
     const separatorRegex = new RegExp(
       `[^\\d${primarySeparator.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}]`,
       'g'
     );
     const sanitizedValue = value.replace(separatorRegex, '');
 
-    // Auto-format based on locale pattern (only when typing, not deleting)
     let formattedValue = sanitizedValue;
     if (!isDeleting) {
       const formatParts = localeFormat.split(primarySeparator);
 
       if (formatParts.length === 3) {
-        // Add separator after first part (day or month depending on locale)
         if (
           sanitizedValue.length === formatParts[0].length &&
           !sanitizedValue.includes(primarySeparator)
         ) {
           formattedValue = `${sanitizedValue}${primarySeparator}`;
-        }
-        // Add separator after second part
-        else if (
+        } else if (
           sanitizedValue.length ===
             formatParts[0].length + formatParts[1].length + 1 &&
           sanitizedValue.split(primarySeparator).length === 2
@@ -120,9 +112,6 @@ export function DateField({
         }
       }
     }
-
-    // Calculate max length (allow for 2-digit year format)
-    // const twoDigitYearFormat = localeFormat.replace(/YYYY/g, 'YY');
 
     if (formattedValue.length <= localeFormat.length) {
       setInputValue(formattedValue);
@@ -138,7 +127,6 @@ export function DateField({
     const twoDigitYearDateLength = twoDigitYearFormat.length;
 
     let momentDate = null;
-    // Check if current input matches 2-digit year format
     if (inputValue.length === twoDigitYearDateLength) {
       momentDate = moment(inputValue, twoDigitYearFormat, false);
       if (!momentDate.isValid()) {
@@ -153,7 +141,6 @@ export function DateField({
       }
     }
 
-    // Mark field as touched for error display
     if (momentDate) {
       applyDate(momentDate);
     } else {

@@ -11,13 +11,10 @@ import routes from './routes';
 Main();
 
 async function onStartUp(express) {
-  // Start pdf engine
   await pdf.start();
 
-  // parse locale
   express.use(locale(['fr-FR', 'en-US', 'pt-BR', 'de-DE', 'es-CO'], 'en-US'));
 
-  // api
   express.use(routes());
 }
 

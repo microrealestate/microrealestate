@@ -4,7 +4,8 @@ import {
   type Middlewares,
   ServiceError
 } from '@microrealestate/common';
-import type { API } from '@microrealestate/shared';
+import { type API, isValidDue } from '@microrealestate/shared';
+import { toLeaseData, toLeaseDoc } from './frontdata';
 
 async function _leaseUsedByTenant(
   realm: NonNullable<Express.Request['realm']>
@@ -19,9 +20,6 @@ async function _leaseUsedByTenant(
   }, new Set<string>());
 }
 
-////////////////////////////////////////////////////////////////////////////////
-// Exported functions
-////////////////////////////////////////////////////////////////////////////////
 export const add: Middlewares.AsyncRequestHandler<
   API.Landlord.Lease.PostAddLease.RequestParams,
   API.Landlord.Lease.PostAddLease.ResponseBody,
@@ -36,19 +34,24 @@ export const add: Middlewares.AsyncRequestHandler<
   const realm = req.realm;
   if (!realm) throw new ServiceError('Realm not found', 500);
 
+  if (!isValidDue(toLeaseDoc(lease))) {
+    logger.error('invalid lease due date');
+    throw new ServiceError('invalid due date', 422);
+  }
+
   const dbLease = new Collections.Lease({
-    ...lease,
-    active: !!lease.active && !!lease.numberOfTerms && !!lease.timeRange,
+    ...toLeaseDoc(lease),
+    active: !!lease.active && !!lease.numberOfTerms && !!lease.rentFrequency,
     realmId: realm._id
   });
   const savedLease = await dbLease.save();
   const setOfUsedLeases = await _leaseUsedByTenant(realm);
-  res.json({
-    ...savedLease.toObject(),
-    _id: String(savedLease._id),
-    realmId: String(realm._id),
-    usedByTenants: setOfUsedLeases.has(String(savedLease._id))
-  });
+  res.json(
+    toLeaseData(
+      savedLease.toObject(),
+      setOfUsedLeases.has(String(savedLease._id))
+    )
+  );
 };
 
 export const update: Middlewares.AsyncRequestHandler<
@@ -67,14 +70,13 @@ export const update: Middlewares.AsyncRequestHandler<
   }
 
   if (lease.active === undefined) {
-    lease.active = (lease.numberOfTerms ?? 0) > 0 && !!lease.timeRange;
+    lease.active = (lease.numberOfTerms ?? 0) > 0 && !!lease.rentFrequency;
   }
 
   const setOfUsedLeases = await _leaseUsedByTenant(realm);
 
   let updatedLease: Partial<API.Landlord.Lease.PutUpdateLease.RequestBody> =
     lease;
-  // if lease already used by tenants, only allow to update name, description, active fields
   if (setOfUsedLeases.has(lease._id)) {
     updatedLease = {};
     if (lease.name) {
@@ -92,6 +94,28 @@ export const update: Middlewares.AsyncRequestHandler<
     if (lease.stepperMode !== undefined) {
       updatedLease.stepperMode = lease.stepperMode;
     }
+    if (lease.dueDay !== undefined) {
+      updatedLease.dueDay = lease.dueDay;
+    }
+    if (lease.dueMonth !== undefined) {
+      updatedLease.dueMonth = lease.dueMonth;
+    }
+    if (lease.avoidWeekend !== undefined) {
+      updatedLease.avoidWeekend = lease.avoidWeekend;
+    }
+  }
+
+  const storedLease = await Collections.Lease.findOne({
+    realmId: realm._id,
+    _id: lease._id
+  }).lean();
+  if (!storedLease) {
+    throw new ServiceError('lease not found', 404);
+  }
+  const leaseDoc = toLeaseDoc(updatedLease);
+  if (!isValidDue({ ...storedLease, ...leaseDoc })) {
+    logger.error('invalid lease due date');
+    throw new ServiceError('invalid due date', 422);
   }
 
   const dbLease = await Collections.Lease.findOneAndUpdate(
@@ -99,20 +123,15 @@ export const update: Middlewares.AsyncRequestHandler<
       realmId: realm._id,
       _id: lease._id
     },
-    updatedLease,
-    { new: true }
+    leaseDoc,
+    { new: true, runValidators: true }
   ).lean();
 
   if (!dbLease) {
     throw new ServiceError('lease not found', 404);
   }
 
-  res.json({
-    ...dbLease,
-    _id: String(dbLease._id),
-    realmId: String(dbLease.realmId),
-    usedByTenants: setOfUsedLeases.has(String(dbLease._id))
-  });
+  res.json(toLeaseData(dbLease, setOfUsedLeases.has(String(dbLease._id))));
 };
 
 export const remove: Middlewares.AsyncRequestHandler<
@@ -178,7 +197,6 @@ export const remove: Middlewares.AsyncRequestHandler<
           relatesTo: { $in: leaseIds }
         },
         {
-          // remove leaseIds from relatesTo
           $pull: { relatesTo: { $in: leaseIds } }
         }
       )
@@ -209,12 +227,9 @@ export const all: Middlewares.AsyncRequestHandler<
     .lean();
 
   res.json(
-    dbLeases.map((dbLease) => ({
-      ...dbLease,
-      _id: String(dbLease._id),
-      realmId: String(dbLease.realmId),
-      usedByTenants: setOfUsedLeases.has(String(dbLease._id))
-    }))
+    dbLeases.map((dbLease) =>
+      toLeaseData(dbLease, setOfUsedLeases.has(String(dbLease._id)))
+    )
   );
 };
 
@@ -238,10 +253,5 @@ export const one: Middlewares.AsyncRequestHandler<
   }
 
   const setOfUsedLeases = await _leaseUsedByTenant(realm);
-  res.json({
-    ...dbLease,
-    _id: String(dbLease._id),
-    realmId: String(dbLease.realmId),
-    usedByTenants: setOfUsedLeases.has(String(dbLease._id))
-  });
+  res.json(toLeaseData(dbLease, setOfUsedLeases.has(String(dbLease._id))));
 };

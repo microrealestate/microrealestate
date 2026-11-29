@@ -10,8 +10,7 @@ export default function SelectionBar({
   closeDisabled,
   onSelectAll,
   allSelected,
-  children,
-  dataCy
+  children
 }: {
   label: string;
   onClose: () => void;
@@ -20,7 +19,6 @@ export default function SelectionBar({
   onSelectAll: () => void;
   allSelected: boolean;
   children?: ReactNode;
-  dataCy?: string;
 }) {
   const t = useTranslations('common');
   useEffect(() => {
@@ -41,12 +39,10 @@ export default function SelectionBar({
 
   return (
     <>
-      {/* Room under the last row, so the bar never covers it */}
       <div className="h-20" aria-hidden="true" />
       <section
         aria-label={label}
-        data-cy={dataCy}
-        className="fixed inset-x-0 bottom-0 z-40 flex flex-wrap items-center gap-2 border-t bg-card px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:inset-x-auto md:bottom-6 md:left-1/2 md:w-auto md:min-w-[28rem] md:max-w-[calc(100%-3rem)] md:-translate-x-1/2 md:rounded-xl md:border md:pb-2 md:shadow-lg"
+        className="fixed inset-x-0 bottom-0 z-40 flex flex-wrap items-center gap-2 border-t bg-card p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:inset-x-auto md:bottom-6 md:left-1/2 md:w-auto md:min-w-md md:max-w-[calc(100%-3rem)] md:-translate-x-1/2 md:rounded-xl md:border md:pb-2 md:shadow-lg"
       >
         <Button
           variant="ghost"

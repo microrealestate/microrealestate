@@ -8,6 +8,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
+import { LeaseDueDate } from '@/components/lease-due-date';
 import { LeaseInfo } from '@/components/lease-info';
 import Page from '@/components/page';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -35,29 +36,33 @@ export default function NoticesAndReceiptsPage() {
   if (shouldRedirect) return null;
 
   return (
-    <Page
-      description={t('View your notices and receipts.')}
-      dataCy="noticesAndReceiptsPage"
-    >
+    <Page description={t('View your notices and receipts.')}>
       {leases.map((lease) => {
         const balanceDue = lease.balance < 0;
-        const unpaidCount = lease.receipts.filter(
-          (inv) => inv.status !== 'paid'
-        ).length;
+        const { unpaidCount } = lease;
 
-        const badgeVariant = balanceDue ? 'warning' : 'success';
-        const badgeLabel = balanceDue
-          ? t('{count} outstanding', { count: unpaidCount })
-          : t('Up to date');
+        const badgeVariant = lease.late
+          ? 'destructive'
+          : balanceDue
+            ? 'warning'
+            : 'success';
+        const badgeLabel = lease.late
+          ? t('Late')
+          : balanceDue
+            ? t('{count} outstanding', { count: unpaidCount })
+            : t('Up to date');
 
         return (
           <Link
             key={lease.tenant.id}
             href={`/noticesandreceipts/${lease.tenant.id}`}
           >
-            <Card className="cursor-pointer hover:bg-accent/50 transition-colors">
+            <Card className="cursor-pointer hover:bg-accent hover:text-accent-foreground transition-colors">
               <CardContent className="p-4 flex items-center justify-between">
-                <LeaseInfo lease={lease} />
+                <div className="flex flex-col gap-1 min-w-0">
+                  <LeaseInfo lease={lease} />
+                  <LeaseDueDate lease={lease} />
+                </div>
                 <Badge variant={badgeVariant} className="shrink-0 ml-4">
                   {badgeLabel}
                 </Badge>

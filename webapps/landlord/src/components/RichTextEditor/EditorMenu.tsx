@@ -42,9 +42,9 @@ export default function EditorMenu({
 
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="relative z-10 shrink-0 space-y-2 rounded-tl-md rounded-tr-md border-b bg-card p-2 shadow-md">
+      <div className="relative z-10 shrink-0 space-y-2 rounded-t-md border-b bg-card p-2 shadow-md">
         <div className="flex flex-nowrap items-center gap-2">
-          <ToolbarButton label={t('Close')} onClick={onClose} data-cy="close">
+          <ToolbarButton label={t('Close')} onClick={onClose}>
             <RiArrowLeftLine className="rtl:-scale-x-100" />
           </ToolbarButton>
           {editable ? (
@@ -66,18 +66,11 @@ export default function EditorMenu({
             {saving ? (
               <div className="flex items-center gap-1 whitespace-nowrap">
                 <LuSave className="size-4" />
-                <div
-                  className="hidden text-sm sm:block"
-                  data-cy="savingTextDocument"
-                >
-                  {t('Saving')}
-                </div>
+                <div className="hidden text-sm sm:block">{t('Saving')}</div>
               </div>
             ) : null}
             {saving === false ? (
-              <div className="text-sm" data-cy="savedTextDocument">
-                {t('Saved')}
-              </div>
+              <div className="text-sm">{t('Saved')}</div>
             ) : null}
           </div>
         </div>

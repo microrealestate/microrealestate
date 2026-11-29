@@ -1,9 +1,5 @@
 import DOMPurify, { type Config, type WindowLike } from 'dompurify';
 
-// Release notes are third-party HTML (GitHub's rendering of the changelog):
-// only markdown output may pass. No form controls, no inline style, no svg,
-// and no class but GitHub's alert markup, so that a release body cannot draw
-// the app's own UI (an overlay, a fake sign-in) inside the dialog.
 const CONFIG: Config = {
   ALLOWED_TAGS: [
     'p',
@@ -41,9 +37,6 @@ const CONFIG: Config = {
 
 const ALERT_CLASS = /^markdown-alert(-[a-z]+)?$/;
 
-// A dedicated instance: the hooks must not leak into the app's other
-// DOMPurify calls
-// (`root` defaults to the browser window; a test passes a jsdom one)
 export function createReleaseNotesSanitizer(root?: WindowLike) {
   const purify = DOMPurify(root);
 
@@ -61,7 +54,6 @@ export function createReleaseNotesSanitizer(root?: WindowLike) {
     }
   });
 
-  // links leave the app
   purify.addHook('afterSanitizeAttributes', (node) => {
     if (node.tagName === 'A') {
       node.setAttribute('target', '_blank');

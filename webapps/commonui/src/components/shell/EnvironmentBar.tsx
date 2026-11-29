@@ -6,7 +6,6 @@ import { useEnv } from '../../providers/EnvProvider';
 
 export type EnvironmentMode = 'demo' | 'development' | null;
 
-// Height of the strip in px (`h-6`), exposed by the Shell as `--env-bar-h`
 export const ENVIRONMENT_BAR_HEIGHT = 24;
 
 export function useEnvironmentMode(): EnvironmentMode {

@@ -39,7 +39,6 @@ export function PaymentsField<TItem extends PaymentItemBase>({
   typeKey = 'type',
   paymentTypes,
   defaultMonth,
-  dataCy,
   readOnly = false,
   minItems = 1
 }: {
@@ -57,14 +56,12 @@ export function PaymentsField<TItem extends PaymentItemBase>({
     disabled?: boolean;
   }[];
   defaultMonth?: moment.Moment;
-  dataCy?: { reference?: string; amount?: string };
   readOnly?: boolean;
   minItems?: number;
 }) {
   const t = useTranslations('common');
   const locale = useLocale();
   const formatNumber = useFormatNumber();
-  const cyLabel = `${name}Item`;
   const [pendingRemove, setPendingRemove] = useState<{
     index: number;
     item: TItem;
@@ -107,17 +104,11 @@ export function PaymentsField<TItem extends PaymentItemBase>({
         <TextField
           label={t('Reference')}
           name={`${namePrefix}.reference`}
-          {...(dataCy?.reference
-            ? { 'data-cy': `${dataCy.reference}-${index}` }
-            : {})}
           disabled={readOnly || !editableReference}
         />
         <NumberField
           label={t('Amount')}
           name={`${namePrefix}.amount`}
-          {...(dataCy?.amount
-            ? { 'data-cy': `${dataCy.amount}-${index}` }
-            : {})}
           disabled={readOnly}
         />
       </div>
@@ -195,7 +186,6 @@ export function PaymentsField<TItem extends PaymentItemBase>({
                           arrayHelpers.remove(index);
                         }
                       }}
-                      data-cy={`remove${cyLabel}${index}`}
                     >
                       <LuX className="size-4" />
                     </Button>
@@ -215,7 +205,6 @@ export function PaymentsField<TItem extends PaymentItemBase>({
                   arrayHelpers.push({ ...emptyItem, key: nanoid() });
                 }}
                 className="gap-1"
-                data-cy={`add${name}`}
               >
                 <LuCirclePlus className="size-4" />
                 {addLabel}
@@ -258,7 +247,6 @@ export function PaymentsField<TItem extends PaymentItemBase>({
                       }
                       setPendingRemove(null);
                     }}
-                    data-cy={`confirmRemove${cyLabel}`}
                   >
                     {t('Continue')}
                   </Button>

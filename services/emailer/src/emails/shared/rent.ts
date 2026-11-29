@@ -9,13 +9,16 @@ import {
   Service,
   Storage
 } from '@microrealestate/common';
-import type {
-  EmailName,
-  LeaseType,
-  PropertyType,
-  RealmType,
-  Rent,
-  TenantType
+import {
+  type DueDateLease,
+  type EmailName,
+  type LeaseType,
+  type PropertyType,
+  type RealmType,
+  type Rent,
+  rentDueDate,
+  type TenantType,
+  weekendToWeekday
 } from '@microrealestate/shared';
 import axios from 'axios';
 import i18n from 'i18n';
@@ -24,60 +27,24 @@ import { TEMPORARY_DIRECTORY } from '../../directories';
 import type { Attachment, EmailRef, RunContext } from '../../engine/types';
 import { toLandlordData } from './landlord';
 
-// ---------------------------------------------------------------------------------------------
-// The ref shared by receipt, rentnotice, rentnotice_reminder, rentnotice_last_reminder
-// ---------------------------------------------------------------------------------------------
-
 export interface RentEmailRef extends EmailRef {
   params: { term: number };
 }
-
-// ---------------------------------------------------------------------------------------------
-// Rules
-// ---------------------------------------------------------------------------------------------
 
 export function amountDue(rent: Rent): number {
   return Math.max(0, rent.total.grandTotal - (rent.total.payment || 0));
 }
 
-function avoidWeekend(aMoment: moment.Moment): moment.Moment {
-  const day = aMoment.isoWeekday();
-  if (day === 6) {
-    // if saturday shift the due date to friday
-    aMoment.subtract(1, 'days');
-  } else if (day === 7) {
-    // if sunday shift the due date to monday
-    aMoment.add(1, 'days');
-  }
-  return aMoment;
-}
-
 export function computeDueDate(
   term: number,
-  timeRange: string | undefined,
+  lease: DueDateLease | null | undefined,
   beginDateTxt: string | undefined
 ): moment.Moment {
-  const momentTerm = moment(String(term), 'YYYYMMDDHH');
-  const beginDate = moment(beginDateTxt, DateFormat.DATE_FORMAT);
-
-  let dueDate = moment(momentTerm);
-  if (timeRange === 'years') {
-    dueDate.add(1, 'months');
-  } else if (timeRange === 'months') {
-    dueDate.add(10, 'days');
-  } else if (timeRange === 'weeks') {
-    dueDate.add(2, 'days');
-  }
-  avoidWeekend(dueDate);
-  if (dueDate.isBefore(beginDate)) {
-    dueDate = moment(beginDate);
-  }
-  return dueDate;
+  const beginDate = beginDateTxt
+    ? moment(beginDateTxt, DateFormat.DATE_FORMAT).toDate()
+    : undefined;
+  return moment(rentDueDate(term, lease, beginDate));
 }
-
-// ---------------------------------------------------------------------------------------------
-// Template contexts
-// ---------------------------------------------------------------------------------------------
 
 async function findTenant(
   tenantId: string,
@@ -158,13 +125,13 @@ export async function buildRentNoticeData(ref: RentEmailRef, ctx: RunContext) {
 
   const dueDate = computeDueDate(
     ref.params.term,
-    tenant.contract.lease?.timeRange,
+    tenant.contract.lease,
     tenant.contract.beginDate
   );
 
   let billingDay = momentToday;
   if (dueDate.isSameOrBefore(momentToday)) {
-    billingDay = avoidWeekend(moment(momentTerm));
+    billingDay = weekendToWeekday(momentTerm);
   }
 
   return {
@@ -176,10 +143,6 @@ export async function buildRentNoticeData(ref: RentEmailRef, ctx: RunContext) {
     dueDate: dueDate.format(DateFormat.DATE_FORMAT)
   };
 }
-
-// ---------------------------------------------------------------------------------------------
-// Attachments — fetched from pdfgenerator
-// ---------------------------------------------------------------------------------------------
 
 const PDF_TIMEOUT = 60000;
 
@@ -213,10 +176,6 @@ async function downloadPdf(
   });
 }
 
-/**
- * Fetches the rent document from pdfgenerator. Curried on the email name, which the slot signature
- * does not carry. The temporary file is removed once read; the directory is wiped on boot too.
- */
 export function rentPdf(name: EmailName) {
   return async (
     data: {

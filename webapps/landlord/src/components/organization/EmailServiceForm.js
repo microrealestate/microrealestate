@@ -185,7 +185,7 @@ export default function EmailServiceForm({ organization }) {
     try {
       validateYupSchema(value, validationSchema, true, value);
     } catch (err) {
-      return yupToFormErrors(err); //for rendering validation errors
+      return yupToFormErrors(err);
     }
     return {};
   }, []);
@@ -212,7 +212,6 @@ export default function EmailServiceForm({ organization }) {
                 name="smtp_encryption"
                 values={encryptionOptions}
                 onChange={({ target: { value } }) => {
-                  // Never clobber a port the user typed themselves.
                   const port = Number(values.smtp_port);
                   if (!port || [25, 465, 587].includes(port)) {
                     setFieldValue('smtp_port', DEFAULT_PORTS[value]);

@@ -42,7 +42,6 @@ export function HamburgerMenu({
             size="icon"
             className="relative size-11 shrink-0 text-muted-foreground [&_svg]:size-5"
             aria-label={t('Menu')}
-            data-cy="appMenu"
           >
             <LuMenu />
             {hasBadge ? (

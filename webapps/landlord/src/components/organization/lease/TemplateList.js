@@ -10,7 +10,6 @@ import DocumentList from '../../DocumentList';
 import RichTextEditorDialog from '../../RichTextEditor/RichTextEditorDialog';
 import FileDescriptorDialog from './FileDescriptorDialog';
 
-// keep the contracts a template is already shared with, and add this one
 function linkToLease(relatesTo = [], leaseId) {
   if (!leaseId || relatesTo.includes(leaseId)) {
     return relatesTo;
@@ -158,7 +157,6 @@ function TemplateList() {
         <Button
           variant="secondary"
           onClick={handleClickAddFileDescriptor}
-          data-cy="addFileDescriptor"
           className="w-full justify-start sm:justify-normal sm:w-fit gap-2"
         >
           <LuCirclePlus className="size-4" />
@@ -167,7 +165,6 @@ function TemplateList() {
         <Button
           variant="secondary"
           onClick={handleClickAddText}
-          data-cy="addTextDocument"
           className="w-full justify-start sm:justify-normal sm:w-fit gap-2"
         >
           <LuCirclePlus className="size-4" />

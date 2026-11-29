@@ -1,4 +1,3 @@
-// Runs with plain node (type stripping): keep the syntax erasable.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -98,9 +97,6 @@ function collect(appDir: string): LicenseEntry[] {
     visited.add(dir);
     const pkg = readJson(path.join(dir, 'package.json'));
     if (includeSelf && pkg.name && !pkg.name.startsWith(WORKSPACE_SCOPE)) {
-      // No version in the output: the file is public, and exact versions
-      // would let anyone match the stack against known vulnerabilities.
-      // Two versions with the same notice are one entry.
       const text = licenseTextOf(dir);
       const license = licenseOf(pkg);
       const key = `${pkg.name}\0${license}\0${text ?? ''}`;
@@ -133,6 +129,7 @@ function collect(appDir: string): LicenseEntry[] {
 const appDir = path.resolve(process.argv[2] || '.');
 const entries = collect(appDir);
 const outFile = path.join(appDir, 'public', 'licenses.json');
+fs.mkdirSync(path.dirname(outFile), { recursive: true });
 fs.writeFileSync(outFile, `${JSON.stringify(entries)}\n`);
 
 const unknown = entries.filter(({ license }) => license === 'UNKNOWN');

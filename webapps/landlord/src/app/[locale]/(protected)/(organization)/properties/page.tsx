@@ -140,16 +140,14 @@ function Properties() {
         label: t('Move'),
         icon: LuSquareCheck,
         onClick: selection.start,
-        hidden: !movable,
-        dataCy: 'toggleMoveProperties'
+        hidden: !movable
       },
       {
         id: 'addProperty',
         label: t('New property'),
         icon: LuCirclePlus,
         onClick: handleAction,
-        primary: true,
-        dataCy: 'addProperty'
+        primary: true
       }
     ],
     [handleAction, selection.start, movable, t]
@@ -178,7 +176,6 @@ function Properties() {
       title={t('Properties')}
       actions={selection.selecting ? [] : actions}
       loading={isLoading}
-      dataCy="propertiesPage"
       intro={<PropertyThresholdAlert />}
       toolbar={
         <SearchFilterBar

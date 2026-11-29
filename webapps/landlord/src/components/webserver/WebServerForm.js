@@ -47,13 +47,9 @@ function _buildTargetUrl({ domain, httpsEnabled }) {
   return `${protocol}//${domain}${portSuffix}${BASE_PATH}`;
 }
 
-// What the reverse proxy can serve for the typed domain. The form values keep
-// the user's choices, so a domain that is invalid while being typed does not
-// reset them; only these effective values are shown and saved.
 function _effective(values, savedDomain) {
   const httpsAllowed = canEnableHttps(values.domain);
   const ipAccessForced = !canDisableIpAccess(values.domain);
-  // the api keeps IP access on for a domain it has not served yet
   const domainChanged =
     cleanDomain(values.domain || '') !== (savedDomain || '');
   return {
@@ -112,8 +108,6 @@ export default function WebServerForm({
     enabled: !!savedDomain && !isDirty
   });
 
-  // The check pauses, and reports reachable, while the form is edited: keep
-  // the result it gave for the saved configuration
   const [domainReachable, setDomainReachable] = useState(false);
   useEffect(() => {
     if (!isDirty) {
@@ -164,7 +158,6 @@ export default function WebServerForm({
     });
   };
 
-  // Turning IP access off leaves the domain as the only way in: confirm before saving
   const onSubmit = async (values) => {
     if (
       initialValues.ipAccessEnabled &&
@@ -180,7 +173,6 @@ export default function WebServerForm({
     <>
       <Formik
         initialValues={initialValues}
-        // shows a domain error while typing, not only after blur
         initialTouched={{ domain: true }}
         validationSchema={externalProxy ? undefined : _validationSchema()}
         enableReinitialize
@@ -193,7 +185,6 @@ export default function WebServerForm({
             (effective.ipAccessForced ||
               effective.domainChanged ||
               !domainReachable);
-          // the domain field's own error explains why the switches are off
           const domainInvalid =
             !!values.domain?.trim() && !isValidDomain(values.domain);
           return (
@@ -212,7 +203,6 @@ export default function WebServerForm({
                         'The address used to open the application, as a domain name or an IP address. Emails such as receipts and password resets contain links to this address.'
                       )
                 }
-                data-cy="domainInput"
               />
               {!externalProxy && (
                 <>
@@ -222,13 +212,9 @@ export default function WebServerForm({
                       label={t('HTTPS Automatically provision SSL Certificate')}
                       checked={effective.httpsEnabled}
                       disabled={!effective.httpsAllowed}
-                      data-cy="httpsSwitch"
                     />
                     {!effective.httpsAllowed && !domainInvalid && (
-                      <p
-                        className="text-sm text-muted-foreground"
-                        data-cy="httpsHint"
-                      >
+                      <p className="text-sm text-muted-foreground">
                         {t(
                           'HTTPS requires a public domain name without a port.'
                         )}
@@ -242,7 +228,6 @@ export default function WebServerForm({
                       description={t(
                         'Receives notices about the SSL certificate, such as its expiry.'
                       )}
-                      data-cy="emailInput"
                     />
                   )}
                   <div className="space-y-2 pt-6">
@@ -253,13 +238,9 @@ export default function WebServerForm({
                       )}
                       checked={effective.ipAccessEnabled}
                       disabled={ipAccessLocked}
-                      data-cy="ipAccessSwitch"
                     />
                     {ipAccessLocked && !domainInvalid && (
-                      <p
-                        className="text-sm text-muted-foreground"
-                        data-cy="ipAccessLockedHint"
-                      >
+                      <p className="text-sm text-muted-foreground">
                         {effective.ipAccessForced
                           ? t(
                               'Always on when the domain is empty, an IP address or localhost.'
@@ -270,10 +251,7 @@ export default function WebServerForm({
                       </p>
                     )}
                     {!ipAccessLocked && (
-                      <p
-                        className="flex items-center gap-2 text-sm font-medium text-warning"
-                        data-cy="ipAccessHint"
-                      >
+                      <p className="flex items-center gap-2 text-sm font-medium text-warning">
                         <LuTriangleAlert className="size-4 shrink-0" />
                         {t(
                           'Turning this off can make the application unreachable if the domain does not work.'
@@ -284,10 +262,7 @@ export default function WebServerForm({
                 </>
               )}
               {savedDomain && !dirty && connectivity === 'checking' && (
-                <p
-                  className="text-sm text-muted-foreground flex items-center gap-2 mt-2"
-                  data-cy="ipAccessChecking"
-                >
+                <p className="text-sm text-muted-foreground flex items-center gap-2 mt-2">
                   <LuRotateCw className="size-4 animate-spin" />
                   {t(
                     'Checking connectivity to {domain}... (attempt {attempt} of {total})',
@@ -300,7 +275,7 @@ export default function WebServerForm({
                 </p>
               )}
               {savedDomain && !dirty && connectivity === 'unreachable' && (
-                <div className="flex gap-2" data-cy="ipAccessUnreachable">
+                <div className="flex gap-2">
                   <p className="text-sm font-medium text-warning flex items-center gap-2">
                     <LuTriangleAlert className="size-5" />
                     {t('{domain} is not reachable', { domain: savedDomain })}
@@ -310,7 +285,6 @@ export default function WebServerForm({
                     variant="ghost"
                     size="sm"
                     onClick={retry}
-                    data-cy="retryConnectivity"
                   >
                     <LuRotateCw />
                     {t('Try again')}
@@ -325,7 +299,6 @@ export default function WebServerForm({
                     href={domainUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    data-cy="newDomainLink"
                     className="flex items-center gap-2 text-sm text-primary hover:underline mt-2"
                   >
                     <LuCheck className="size-5 text-success" />
@@ -335,7 +308,6 @@ export default function WebServerForm({
               {!externalProxy && (
                 <div className="flex gap-4 pt-2">
                   <SubmitButton
-                    data-cy="submitDomain"
                     label={submitLabel || t('Update')}
                     disabled={!dirty || !isValid}
                   />

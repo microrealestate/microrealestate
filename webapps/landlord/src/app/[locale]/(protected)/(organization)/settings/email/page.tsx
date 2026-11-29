@@ -20,7 +20,6 @@ function EmailServiceSettings() {
         'Configuration required for sending receipts, notices and all kind of communication to the tenants'
       )}
       loading={isLoading}
-      dataCy="emailPage"
     >
       <Card>
         <CardContent className="pt-6">

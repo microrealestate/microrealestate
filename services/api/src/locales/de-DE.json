@@ -4,15 +4,15 @@
   "Contract begin date": "Vertragsbeginndatum",
   "Contract end date": "Vertragsenddatum",
   "Contract termination date": "Datum der Vertragsbeendigung",
-  "Security deposit": "Kaution",
   "Deposit: {{deposit}}": "Kaution: {{deposit}}",
+  "direct_debit": "Lastschrift",
   "Final balance": "Schlusssaldo",
   "Last rent balance": "Letzter Mietsaldo",
-  "direct_debit": "Lastschrift",
   "Name": "Name",
   "Properties": "Grundstücke",
   "Reference": "Referenz",
   "Refunded security deposit": "Zurückerstattete Kaution",
+  "Security deposit": "Kaution",
   "Tenant": "Mieter",
   "transfer": "Transfer"
 }

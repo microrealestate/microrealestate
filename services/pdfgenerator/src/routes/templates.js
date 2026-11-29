@@ -10,9 +10,6 @@ import { customFieldKey, customFieldMarker } from '@microrealestate/shared';
 import express from 'express';
 import { TEMPLATES_DIRECTORY } from '../directories';
 
-/**
- * route: /templates
- */
 const _checkTemplateParameters = ({
   name,
   type,

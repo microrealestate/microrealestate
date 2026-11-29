@@ -1,5 +1,5 @@
 import type { Address } from '../../common';
-import type { LeaseStatus, LeaseTimeRange } from '../../entities/lease';
+import type { LeaseStatus, RentFrequency } from '../../entities/lease';
 import type { Locale } from '../../entities/realm';
 import type { PaymentMethod, PaymentStatus } from '../../entities/tenant';
 
@@ -40,7 +40,7 @@ export type TenantDataType = {
     beginDate?: string;
     endDate?: string;
     terminationDate?: string;
-    timeRange?: LeaseTimeRange;
+    rentFrequency?: RentFrequency;
     status: LeaseStatus;
     rent: {
       totalPreTaxAmount: number;
@@ -72,6 +72,9 @@ export type TenantDataType = {
       methods: PaymentMethod[];
     }[];
     balance: number;
+    unpaidCount: number;
+    dueDate?: string;
+    late: boolean;
     deposit: number;
   };
 };

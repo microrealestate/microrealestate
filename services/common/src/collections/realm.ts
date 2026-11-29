@@ -1,5 +1,6 @@
 import {
   LOCALES,
+  PERIOD_UNITS,
   type RealmType,
   SMTP_ENCRYPTIONS
 } from '@microrealestate/shared';
@@ -85,7 +86,8 @@ const RealmSchema = new Schema<Omit<RealmType, '_id'>>({
       ipAccessEnabled: { type: Boolean, default: true }
     },
     default: null
-  }
+  },
+  periodUnit: { type: String, enum: [...PERIOD_UNITS] }
 });
 
 export type RealmDocType = MongooseDocType<RealmType>;

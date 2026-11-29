@@ -8,17 +8,14 @@ import useFormError from './useFormError';
 export function SwitchField({
   disabled,
   readOnly,
-  dataCy,
   checked,
   ...props
 }: {
   disabled?: boolean;
   readOnly?: boolean;
-  dataCy?: string;
   checked?: boolean;
   name: string;
   label?: string;
-  'data-cy'?: string;
 }) {
   const [field] = useField(props.name);
   const { errorMessage, hasError } = useFormError({ name: props.name });
@@ -39,7 +36,6 @@ export function SwitchField({
     <div className="relative pb-2">
       <div className="flex items-center gap-1">
         <Switch
-          data-cy={dataCy ?? props['data-cy']}
           name={props.name}
           checked={isChecked}
           onCheckedChange={(value) =>

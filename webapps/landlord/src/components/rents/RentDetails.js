@@ -97,11 +97,7 @@ export default function RentDetails({ rent, className }) {
       )}
 
       <Separator />
-      <div
-        className="flex justify-between"
-        data-cy="rent-total"
-        data-cy-amount={rentAmounts.totalAmount}
-      >
+      <div className="flex justify-between">
         <DetailLabel>
           {rentAmounts.isOverpaid ? t('Tenant credit') : t('Total to pay')}
         </DetailLabel>
@@ -120,10 +116,6 @@ export default function RentDetails({ rent, className }) {
               <div
                 key={`${payment.type}-${id}`}
                 className="flex justify-between"
-                data-cy="rentPayment"
-                data-cy-date={moment(payment.date).format('YYYY-MM-DDTHH:mm')}
-                data-cy-reference={payment.reference}
-                data-cy-amount={payment.amount}
               >
                 <div className="px-1.5 flex items-center gap-2 text-xs text-muted-foreground">
                   <PaymentIcon type={payment.type} className="size-4" />
@@ -137,21 +129,13 @@ export default function RentDetails({ rent, className }) {
           })}
         </>
       ) : (
-        <div
-          className="flex justify-between"
-          data-cy="rent-settlements"
-          data-cy-amount={rentAmounts.payment}
-        >
+        <div className="flex justify-between">
           <DetailLabel>{t('Payments')}</DetailLabel>
           <NumberFormat value={rentAmounts.payment} withColor />
         </div>
       )}
       <Separator />
-      <div
-        className="flex justify-between"
-        data-cy="rent-balance"
-        data-cy-amount={rentAmounts.newBalance}
-      >
+      <div className="flex justify-between">
         <DetailLabel>
           {rentAmounts.newBalance === 0
             ? t('Balance')

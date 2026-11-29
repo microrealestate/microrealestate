@@ -6,7 +6,7 @@ import {
 } from '@microrealestate/commonui/components/ui/alert';
 import { Card } from '@microrealestate/commonui/components/ui/card';
 import { toast } from '@microrealestate/commonui/components/ui/sonner';
-import type { API, LeaseTimeRange } from '@microrealestate/shared';
+import type { API, RentFrequency } from '@microrealestate/shared';
 import { flowResult, toJS } from 'mobx';
 import { observer } from 'mobx-react-lite';
 import moment from 'moment';
@@ -38,12 +38,8 @@ import type Store from '@/store/Store';
 type TenantParams = { id: string };
 
 type TenantData = Partial<API.Landlord.Tenant.OccupantData> & {
-  frequency?: LeaseTimeRange;
+  frequency?: RentFrequency;
 };
-
-function selectedTenant(store: Store) {
-  return store.tenant.selected as TenantData;
-}
 
 async function fetchData(store: Store, params: TenantParams) {
   const results = await Promise.all([
@@ -55,9 +51,7 @@ async function fetchData(store: Store, params: TenantParams) {
   ]);
 
   store.tenant.setSelected(
-    store.tenant.items.find(
-      ({ _id }: API.Landlord.Tenant.OccupantData) => _id === params.id
-    )
+    store.tenant.items.find(({ _id }) => _id === params.id) ?? {}
   );
 
   return results;
@@ -69,7 +63,7 @@ function Tenant() {
   const router = useRouter();
   const params = useParams<TenantParams>();
   const { goBack } = useNav();
-  const selected = selectedTenant(store);
+  const selected = store.tenant.selected;
   const [openRentHistoryDialog, setOpenRentHistoryDialog] = useState(false);
   const [selectedRentHistory, setSelectedRentHistory] = useState<{
     tenant: TenantData | undefined;
@@ -91,9 +85,11 @@ function Tenant() {
   };
 
   const onDeleteTenant = async () => {
-    const { status } = await flowResult(
-      store.tenant.delete([selectedTenant(store)._id])
-    );
+    const tenantId = store.tenant.selected._id;
+    if (!tenantId) {
+      return;
+    }
+    const { status } = await flowResult(store.tenant.delete([tenantId]));
     if (status !== 200) {
       switch (status) {
         case 422:
@@ -110,26 +106,18 @@ function Tenant() {
   };
 
   const onSubmit = async (tenantPart: TenantData) => {
-    const selectedCopy = toJS(selectedTenant(store));
+    const selectedCopy = toJS(store.tenant.selected);
     const tenant = {
       isCompany: false,
       isVat: false,
       ...selectedCopy,
-      properties: (selectedCopy.properties || []).map(
-        ({ propertyId, entryDate, exitDate, rent, expenses }) => ({
-          propertyId,
-          entryDate,
-          exitDate,
-          rent,
-          expenses
-        })
-      ),
+      properties: selectedCopy.properties || [],
       ...tenantPart
     };
 
     if (tenant._id) {
       const { status, data } = await flowResult(store.tenant.update(tenant));
-      if (status !== 200) {
+      if (status !== 200 || !data) {
         switch (status) {
           case 422:
             return toast.error(t('Tenant name is missing'));
@@ -143,7 +131,7 @@ function Tenant() {
       }
     } else {
       const { status, data } = await flowResult(store.tenant.create(tenant));
-      if (status !== 200) {
+      if (status !== 200 || !data) {
         switch (status) {
           case 422:
             return toast.error(t('Tenant name is missing'));
@@ -184,9 +172,9 @@ function Tenant() {
   const handleTerminateLease = () => setOpenTerminateLeaseDialog(true);
 
   const handleRentHistory = () => {
-    const { frequency } = selectedTenant(store);
+    const { rentFrequency: frequency } = store.tenant.selected;
     setSelectedRentHistory({
-      tenant: selectedTenant(store),
+      tenant: store.tenant.selected,
       selectedTerm: (frequency ? moment().startOf(frequency) : moment()).format(
         'YYYYMMDDHH'
       )
@@ -234,11 +222,9 @@ function Tenant() {
           icon: LuTrash,
           onClick: handleDeleteTenant,
           hidden: !!selected.hasPayments,
-          destructive: true,
-          dataCy: 'removeResourceButton'
+          destructive: true
         }
       ]}
-      dataCy="tenantPage"
     >
       {selected.stepperMode ? (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -255,7 +241,7 @@ function Tenant() {
       ) : (
         <>
           {selected.hasPayments ? (
-            <Alert className="mb-4" data-cy="tenantNotDeletable">
+            <Alert className="mb-4">
               <LuInfo className="size-4" />
               <AlertDescription>
                 {t(

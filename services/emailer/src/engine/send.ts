@@ -73,7 +73,6 @@ export async function send(
     return { name: definition.name, recipients, emailId: status.id };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    // `GET /emailer/status` filters these out, so a failure never counts as delivered.
     await new Collections.Email({
       ...row,
       status: 'failed',

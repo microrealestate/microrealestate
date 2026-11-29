@@ -11,7 +11,7 @@ export default function Loading({
   return fullScreen ? (
     <div
       className={cn(
-        'fixed left-0 top-16 right-0 bottom-0 flex items-center justify-center',
+        'fixed inset-x-0 top-16 bottom-0 flex items-center justify-center',
         'xl:left-60',
         className
       )}

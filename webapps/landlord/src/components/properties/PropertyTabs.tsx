@@ -32,32 +32,19 @@ const PropertyTabs = observer(function PropertyTabs({
   const selected = store.property.selected as Unit;
 
   const withStructure = hasStructure(selected, store.property.items);
-  // a type change can remove the Structure tab while it is open
   const activeTab = !withStructure && tab === 'structure' ? 'property' : tab;
 
   return (
     <Tabs value={activeTab} onValueChange={setTab} className="md:col-span-2">
-      <TabsList className="flex items-start justify-start h-auto w-auto overflow-x-auto">
-        <TabsTrigger
-          value="property"
-          className="min-w-48 sm:w-full"
-          data-cy="tabInformation"
-        >
+      <TabsList className="flex items-start justify-start size-auto overflow-x-auto">
+        <TabsTrigger value="property" className="min-w-48 sm:w-full">
           {t('Information')}
         </TabsTrigger>
-        <TabsTrigger
-          value="details"
-          className="min-w-48 sm:w-full"
-          data-cy="tabDetails"
-        >
+        <TabsTrigger value="details" className="min-w-48 sm:w-full">
           {t('Details')}
         </TabsTrigger>
         {withStructure ? (
-          <TabsTrigger
-            value="structure"
-            className="min-w-48 sm:w-full"
-            data-cy="tabStructure"
-          >
+          <TabsTrigger value="structure" className="min-w-48 sm:w-full">
             {t('Structure')}
           </TabsTrigger>
         ) : null}

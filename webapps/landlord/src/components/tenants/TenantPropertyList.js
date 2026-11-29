@@ -36,7 +36,7 @@ export default function TenantPropertyList({ tenant, className }) {
   return (
     <div
       className={cn(
-        'flex flex-wrap gap-4 p-4 border rounded bg-body',
+        'flex flex-wrap gap-4 p-4 border rounded-md bg-body',
         className
       )}
     >

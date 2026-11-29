@@ -1,3 +1,4 @@
+import EmptyIllustration from '@microrealestate/commonui/components/illustrations/EmptyIllustration';
 import { Button } from '@microrealestate/commonui/components/ui/button';
 import {
   Card,
@@ -10,7 +11,6 @@ import moment from 'moment';
 import { useTranslations } from 'next-intl';
 import { GrDocumentCsv } from 'react-icons/gr';
 import { useStore } from '@/providers/StoreProvider';
-import { EmptyIllustration } from '../Illustrations';
 import NumberFormat from '../NumberFormat';
 import PropertyIcon from '../properties/PropertyIcon';
 
@@ -114,6 +114,9 @@ export default function OutgoingTenants({ onCSVClick }) {
       </CardContent>
     </Card>
   ) : (
-    <EmptyIllustration />
+    <EmptyIllustration
+      label={t('No tenants left this year')}
+      hint={t('Tenants whose lease ends this year show here.')}
+    />
   );
 }

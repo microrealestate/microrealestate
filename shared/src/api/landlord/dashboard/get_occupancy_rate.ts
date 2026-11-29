@@ -4,4 +4,6 @@ export type RequestParams = {
 
 export type ResponseBody = {
   rate: number;
+  occupiedCount: number;
+  propertyCount: number;
 };

@@ -34,7 +34,6 @@ COPY webapps/commonui/src webapps/commonui/src
 COPY webapps/commonui/postcss.config.mjs webapps/commonui/postcss.config.mjs
 COPY webapps/landlord/locales webapps/landlord/locales
 COPY webapps/landlord/public webapps/landlord/public
-COPY webapps/landlord/scripts webapps/landlord/scripts
 COPY webapps/landlord/next.config.js webapps/landlord
 COPY webapps/landlord/package.json webapps/landlord
 COPY webapps/landlord/postcss.config.mjs webapps/landlord
@@ -51,7 +50,6 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=build /usr/app/webapps/landlord/public ./public
 COPY --from=build /usr/app/webapps/landlord/.next/standalone/node_modules ./node_modules
 COPY --from=build /usr/app/webapps/landlord/.next/standalone/webapps/landlord ./
-# Fix for missing modules in Next.js 15 standalone builds
 COPY --from=deps /usr/app/node_modules/async-function/require.mjs ./node_modules/async-function/require.mjs
 COPY --from=deps /usr/app/node_modules/generator-function/require.mjs ./node_modules/generator-function/require.mjs
 COPY --from=deps /usr/app/node_modules/async-generator-function/require.mjs ./node_modules/async-generator-function/require.mjs

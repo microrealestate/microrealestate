@@ -20,7 +20,7 @@ const DocumentItem = ({ document, onEdit, onDelete, disabled }) => {
       <Button
         variant="link"
         onClick={() => handleEditClick(document._id)}
-        className="flex min-w-0 items-center gap-1 p-0 h-fit w-fit text-xs font-normal text-secondary-foreground whitespace-normal break-words text-left"
+        className="flex min-w-0 items-center gap-1 p-0 size-fit text-xs font-normal text-secondary-foreground whitespace-normal wrap-break-word text-left"
       >
         {document.type === 'text' ? (
           <GrDocumentText className="size-3.5" />

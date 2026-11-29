@@ -19,40 +19,33 @@ const MAX_STRING_LENGTH = 8 * 1024;
 
 function maskString(value: string): string {
   let replaced = value;
-  // mask emails
   replaced = replaced.replace(
     /(\b[a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9._-]+\b)/g,
     '****@****.***'
   );
 
-  // mask db connection urls
   replaced = replaced.replace(
     /(?:\/\/)(?:[^:@\s/]*(?::[^@\s/]+)?@)(?:[^\s:@/]+(?::\d+)?)/g,
     '//****:****@****/****'
   );
 
-  // mask https urls
   replaced = replaced.replace(/(https?:\/\/[^\s]+)/g, 'http(s)://****');
 
-  // mask jwts
   replaced = replaced.replace(
     /\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]+/g,
     '****.jwt.****'
   );
 
-  // mask authorization schemes
   replaced = replaced.replace(
     /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi,
     '$1 ****'
   );
 
-  // mask secrets passed in a query string
   replaced = replaced.replace(
     /([?&](?:otp|token|access_token|refresh_token|sessionToken|code|key|secret|password|apikey)=)[^&\s]+/gi,
     '$1****'
   );
 
-  // mask provider api keys
   replaced = replaced.replace(
     /\b(sk|pk|rk)_(live|test)_[A-Za-z0-9]{8,}/g,
     '$1_$2_****'

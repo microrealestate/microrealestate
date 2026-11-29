@@ -6,20 +6,11 @@ import {
 import { useTranslations } from 'next-intl';
 import { useStore } from '@/providers/StoreProvider';
 
-/**
- * Tells whether the organization has an email delivery service. Without one,
- * nothing can be selected to be sent, so the selection checkboxes are not
- * rendered at all.
- */
 export function useCanSendEmails() {
   const store = useStore();
   return !!store.organization.canSendEmails;
 }
 
-/**
- * Tells why sending documents by email is not possible, null when it is.
- * Pass a rent to also check the tenant has a contact email.
- */
 export function useSendEmailDisabledReason(rent) {
   const t = useTranslations('common');
   const store = useStore();
@@ -35,11 +26,6 @@ export function useSendEmailDisabledReason(rent) {
   return null;
 }
 
-/**
- * Wraps a control which is disabled for one of the reasons above, so the
- * reason stays discoverable. Disabled controls swallow pointer events, hence
- * the span holding the popover trigger.
- */
 export function SendEmailPopover({ reason, children }) {
   if (!reason) {
     return children;

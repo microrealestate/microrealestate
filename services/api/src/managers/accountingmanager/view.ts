@@ -58,7 +58,6 @@ function _outgoingTenants(tenants: TenantData[]): OutgoingTenant[] {
             total: { grandTotal: 0, balance: 0, payment: 0 }
           };
 
-      // closing position of the last rent, not the balance carried into it
       const balance =
         (lastRent?.total?.grandTotal ?? 0) - (lastRent?.total?.payment ?? 0);
       const securityDeposit = sumDeposit(tenant.securityDeposit);

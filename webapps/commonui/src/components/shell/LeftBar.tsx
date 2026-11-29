@@ -26,7 +26,7 @@ export function LeftBar({
     >
       <div className="flex flex-col justify-center h-14 shrink-0 px-4 border-b">
         <div
-          className="text-xl font-semibold leading-tight truncate"
+          className="text-xl/tight font-semibold truncate"
           title={organizationName || 'MicroRealEstate'}
         >
           {organizationName || 'MicroRealEstate'}

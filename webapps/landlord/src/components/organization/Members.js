@@ -31,8 +31,6 @@ export default function Members({ organization }) {
     }
   });
 
-  // only member1 may add or remove a collaborator, the service enforces it and
-  // the other member gets a read-only view rather than controls that would 403
   const isOwner =
     !!store.user.email &&
     store.user.email.toLowerCase() ===
@@ -116,7 +114,6 @@ export default function Members({ organization }) {
             label={t(index === 0 ? 'Collaborator 1' : 'Collaborator 2')}
             member={organization?.[slot]}
             readOnly={!isOwner}
-            // the organization must always keep a reachable account
             removable={isOwner && slot !== 'member1'}
             otherEmail={
               organization?.[slot === 'member1' ? 'member2' : 'member1']?.email
@@ -163,21 +160,13 @@ function TemporaryPassword({ email, password }) {
   }, [password, t]);
 
   return (
-    <div
-      className="space-y-2 py-6 first:pt-0 last:pb-0"
-      data-cy="temporaryPassword"
-    >
+    <div className="space-y-2 py-6 first:pt-0 last:pb-0">
       <div className="text-lg">{t('Temporary password')}</div>
       <div className="flex items-center gap-2">
         <code className="grow rounded-md bg-muted px-3 py-2 font-mono text-base break-all">
           {password}
         </code>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={copy}
-          data-cy="copyPassword"
-        >
+        <Button variant="ghost" size="icon" onClick={copy}>
           <LuCopy className="size-5" />
         </Button>
       </div>
@@ -192,7 +181,6 @@ function TemporaryPassword({ email, password }) {
 }
 
 function MemberSlot({
-  slot,
   label,
   member,
   readOnly,
@@ -203,8 +191,6 @@ function MemberSlot({
   onRemove
 }) {
   const t = useTranslations('common');
-  // an account is behind the slot: the email is the link to it and changing it
-  // would orphan the account, so the collaborator has to be removed instead
   const registered = !!member?.registered;
 
   const initialValues = useMemo(
@@ -244,7 +230,6 @@ function MemberSlot({
               className="w-12"
               onClick={onRemove}
               disabled={disabled}
-              data-cy={`remove-${slot}`}
             >
               <LuTrash className="size-6" />
             </Button>
@@ -279,11 +264,7 @@ function MemberSlot({
             <div className="grid grid-cols-1 gap-4 mt-4 md:grid-cols-[1fr_auto] md:items-start">
               <TextField label={t('Email')} name="email" disabled={disabled} />
               <div className="flex gap-2 md:pt-8">
-                <Button
-                  type="submit"
-                  disabled={disabled}
-                  data-cy={`create-${slot}`}
-                >
+                <Button type="submit" disabled={disabled}>
                   {t('Create account')}
                 </Button>
                 {removable && member?.email ? (
@@ -293,7 +274,6 @@ function MemberSlot({
                     className="w-12"
                     onClick={onRemove}
                     disabled={disabled}
-                    data-cy={`remove-${slot}`}
                   >
                     <LuTrash className="size-6" />
                   </Button>

@@ -14,9 +14,9 @@ import { useMultiSelectionContext } from '../MultiSelection';
 import {
   LeftToPay,
   Money,
+  RentDueDate,
   RentEmailSummary,
   RentProgress,
-  RentStatusBadge,
   useRentPropertySummary
 } from './RentCells';
 import {
@@ -28,17 +28,14 @@ import {
 import { rentKey } from './rentView';
 import type { RentTableViewProps } from './types';
 
-const AMOUNT_HEAD = 'w-px text-right text-xs uppercase tracking-wide';
-const TEXT_CELL = 'align-baseline';
-const AMOUNT_CELL = cn(TEXT_CELL, 'text-right whitespace-nowrap');
-
 export default function RentTableView({
   rents,
   selectableIds,
   canSelect,
   sort,
   onSort,
-  onDetails
+  onDetails,
+  pagePeriod
 }: RentTableViewProps) {
   const t = useTranslations('common');
   const propertySummary = useRentPropertySummary();
@@ -63,8 +60,20 @@ export default function RentTableView({
             >
               {t('Tenant')}
             </SortHeader>
-            <TableHead className={AMOUNT_HEAD}>{t('Rent due')}</TableHead>
-            <TableHead className={AMOUNT_HEAD}>{t('Paid')}</TableHead>
+            <SortHeader
+              sortKey="due"
+              sort={sort}
+              onSort={onSort}
+              className="w-px whitespace-nowrap"
+            >
+              {t('Due date')}
+            </SortHeader>
+            <TableHead className="hidden w-px text-right text-xs uppercase tracking-wide @4xl:table-cell">
+              {t('Rent due')}
+            </TableHead>
+            <TableHead className="hidden w-px text-right text-xs uppercase tracking-wide @3xl:table-cell">
+              {t('Paid')}
+            </TableHead>
             <SortHeader
               sortKey="left"
               sort={sort}
@@ -72,14 +81,6 @@ export default function RentTableView({
               className="w-px text-right"
             >
               {t('Left to pay')}
-            </SortHeader>
-            <SortHeader
-              sortKey="status"
-              sort={sort}
-              onSort={onSort}
-              className="hidden w-44 @4xl:table-cell"
-            >
-              {t('Status')}
             </SortHeader>
             <TableHead className="w-8" aria-hidden="true" />
           </TableRow>
@@ -96,15 +97,13 @@ export default function RentTableView({
               >
                 {canSelect ? (
                   <TableCell
-                    className="pl-4 align-top"
+                    className="pl-4"
                     onClick={(event) => event.stopPropagation()}
                   >
-                    <div className="mt-1">
-                      <RentCheckbox rent={rent} />
-                    </div>
+                    <RentCheckbox rent={rent} />
                   </TableCell>
                 ) : null}
-                <TableCell className={cn(TEXT_CELL, firstColumnPadding)}>
+                <TableCell className={cn('align-middle', firstColumnPadding)}>
                   <TenantName
                     rent={rent}
                     onOpen={onDetails}
@@ -114,16 +113,15 @@ export default function RentTableView({
                     {propertySummary(rent)}
                   </div>
                   <RentEmailSummary rent={rent} />
-                  <div className="mt-1.5 @4xl:hidden">
-                    <RentStatusBadge rent={rent} />
-                    <RentProgress rent={rent} className="mt-2 w-28" />
-                  </div>
                 </TableCell>
-                <TableCell
-                  className={AMOUNT_CELL}
-                  data-cy="rent-due"
-                  data-cy-amount={rent.totalAmount}
-                >
+                <TableCell className="align-middle whitespace-nowrap">
+                  <RentDueDate
+                    rent={rent}
+                    pagePeriod={pagePeriod}
+                    layout="stacked"
+                  />
+                </TableCell>
+                <TableCell className="hidden align-middle text-right whitespace-nowrap leading-6 @4xl:table-cell">
                   <Money
                     value={Math.max(0, rent.totalAmount)}
                     className={
@@ -133,23 +131,23 @@ export default function RentTableView({
                     }
                   />
                 </TableCell>
-                <TableCell
-                  className={AMOUNT_CELL}
-                  data-cy="rent-payment"
-                  data-cy-amount={rent.payment}
-                >
-                  <Money value={rent.payment} />
+                <TableCell className="hidden align-middle text-right whitespace-nowrap leading-6 @3xl:table-cell">
+                  {rent.payment > 0 ? (
+                    <Money
+                      value={rent.payment}
+                      className="font-bold text-success"
+                    />
+                  ) : null}
                 </TableCell>
-                <TableCell className={cn(TEXT_CELL, 'text-right')}>
-                  <LeftToPay
-                    rent={rent}
-                    layout="stacked"
-                    className="text-base"
-                  />
-                </TableCell>
-                <TableCell className={cn(TEXT_CELL, 'hidden @4xl:table-cell')}>
-                  <RentStatusBadge rent={rent} />
-                  <RentProgress rent={rent} className="mt-2 w-28" />
+                <TableCell className="align-middle text-right">
+                  <div className="leading-6 whitespace-nowrap">
+                    <LeftToPay
+                      rent={rent}
+                      layout="stacked"
+                      className="text-base"
+                    />
+                  </div>
+                  <RentProgress rent={rent} className="mt-2 ml-auto w-28" />
                 </TableCell>
                 <TableCell className="w-8 pr-3">
                   <LuChevronRight

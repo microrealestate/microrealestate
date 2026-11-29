@@ -84,7 +84,7 @@ export default function RentSelector({ value, rents, onChange, className }) {
           .map((rent) => {
             return (
               <div key={rent._id}>
-                <div className="cursor-pointer py-2 pl-4 pr-12 hover:bg-primary/10">
+                <div className="cursor-pointer py-2 pl-4 pr-12 hover:bg-accent hover:text-accent-foreground">
                   <SelectRentItem
                     rent={rent}
                     onClick={() => handleChange(rent)}

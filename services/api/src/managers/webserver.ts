@@ -15,38 +15,25 @@ import axios from 'axios';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// hostname labels + optional :port; also matches IPv4. Rejects whitespace,
-// braces, slashes, newlines — anything that could inject Caddyfile directives.
 const HOSTNAME_REGEX =
   /^(?=.{1,253}$)[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*(:\d{1,5})?$/;
 
-// output of validateWebServer: safe to persist and to render into a Caddyfile.
-// `acmeEmail` stays optional — it is only required when https is on.
 type NormalizedWebServer = WebServerConfig & { domain: string };
 
-// Bound to 0.0.0.0 so the api container can reach the admin endpoint via
-// `reverse-proxy:2019`. Without this, every reload would re-bind the admin
-// to localhost-only and the next update would silently fail.
 const CADDY_GLOBAL_OPTIONS = `{
   admin 0.0.0.0:2019
 }
 
 `;
 
-// Byte-identical to the body of docker/Caddyfile.
 const DEFAULT_CADDYFILE = `${CADDY_GLOBAL_OPTIONS}:80 {
   reverse_proxy gateway:8080
 }
 `;
 
-// The proxy need not be listening yet when the api starts.
 const SYNC_ATTEMPTS = 10;
 const SYNC_RETRY_DELAY_MS = 2000;
 
-/**
- * 'external' when the operator runs their own reverse proxy: no Caddy container
- * exists, so nothing is pushed to an admin API and TLS is not ours to manage.
- */
 export function reverseProxy(): ReverseProxy {
   return Service.getInstance().envConfig.getValues().REVERSE_PROXY ===
     'external'
@@ -101,8 +88,6 @@ export function generateCaddyfile({
   httpsEnabled,
   ipAccessEnabled
 }: NormalizedWebServer): string {
-  // The stored domain keeps its port for the links in emails. Caddy only
-  // listens on the published 80/443, so the site address must not carry it.
   const { host: domain, isLocal } = parseDomain(rawDomain);
   if (isLocal) {
     return DEFAULT_CADDYFILE;
@@ -111,9 +96,6 @@ export function generateCaddyfile({
   const keepIpAccess = ipAccessEnabled !== false;
 
   if (!httpsEnabled) {
-    // Explicit `http://` scheme prefix locks this site to port 80 and
-    // disables Caddy's auto-HTTPS for it (no cert acquisition, no
-    // HTTP→HTTPS redirect injection).
     const domainBlock = `http://${domain} {
   reverse_proxy gateway:8080
 }
@@ -151,10 +133,6 @@ ${tlsDirective}  reverse_proxy gateway:8080
 `;
 }
 
-/**
- * Points the reverse proxy at the given configuration. Callers must invoke this
- * *before* persisting: a failed reload has to leave no stale DB state behind.
- */
 export async function reloadCaddy(
   webServer: NormalizedWebServer
 ): Promise<void> {
@@ -191,18 +169,6 @@ async function _syncExternalWebServer(): Promise<void> {
   }
 }
 
-/**
- * Re-applies the stored configuration to the reverse proxy on every api start.
- * Only the two mutating realm endpoints ever push to Caddy, so without this a
- * recreated container or a lost caddy_config volume would strand the proxy on
- * the bootstrap Caddyfile while the UI still shows the domain.
- *
- * Behind an external reverse proxy there is no Caddy to push to: the URL from
- * the environment is written to the organization instead, so the services
- * that build links from the stored domain follow a change of MRE_URL.
- *
- * Never rejects: the api has to serve even when the proxy does not answer.
- */
 export async function syncWebServerFromDb(): Promise<void> {
   if (reverseProxy() === 'external') {
     await _syncExternalWebServer();
@@ -214,9 +180,6 @@ export async function syncWebServerFromDb(): Promise<void> {
   try {
     const realm = await Collections.Realm.findOne({}).sort({ _id: 1 }).lean();
     const stored = realm?.webServer ?? null;
-    // Configurations saved before HTTPS was limited to public hostnames, or
-    // stored behind an external proxy (HTTPS without an ACME email), still
-    // have to load: serve them over plain HTTP
     const webServer = validateWebServer(
       stored?.httpsEnabled &&
         (!canEnableHttps(stored.domain ?? '') || !stored.acmeEmail)
@@ -250,11 +213,6 @@ export async function syncWebServerFromDb(): Promise<void> {
   }
 }
 
-/**
- * Validates and normalizes a submitted web server section. Returns `null` when
- * no domain was supplied — that is the documented "skip" and leaves the install
- * serving on the wildcard listener from the static docker/Caddyfile.
- */
 export function validateWebServer(
   webServer: WebServerConfig | null
 ): NormalizedWebServer | null {
@@ -316,10 +274,6 @@ export function keepIpAccess(
   return webServer;
 }
 
-/**
- * True when two configurations would produce the same Caddyfile. Used to skip
- * reloading the live proxy on saves that did not touch this section.
- */
 export function sameWebServer(
   a: WebServerConfig | null | undefined,
   b: WebServerConfig | null | undefined

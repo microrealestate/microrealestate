@@ -63,8 +63,15 @@ export default function ForgotPassword() {
           return (
             <Form className="space-y-10 w-full">
               <div className="p-5 md:p-0 md:max-w-sm w-full m-auto space-y-6">
-                <div className="pb-5 text-2xl font-medium text-secondary-foreground">
-                  {t('Reset your password')}
+                <div className="space-y-2 pb-5">
+                  <div className="text-2xl font-medium text-secondary-foreground">
+                    {t('Forgot your password?')}
+                  </div>
+                  <p className="text-muted-foreground">
+                    {t(
+                      'Enter your email address. We will send you a link to choose a new password.'
+                    )}
+                  </p>
                 </div>
                 <TextField
                   label={t('Email Address')}
@@ -78,11 +85,9 @@ export default function ForgotPassword() {
           );
         }}
       </Formik>
-      <div className="absolute mt-0 bottom-10 flex flex-col items-center w-full">
+      <div className="mt-10 flex flex-col items-center w-full">
         {t('Do you already have an account?')}
-        <Link href="/signin" data-cy="signin">
-          {t('Sign in')}
-        </Link>
+        <Link href="/signin">{t('Sign in')}</Link>
       </div>
     </>
   ) : (

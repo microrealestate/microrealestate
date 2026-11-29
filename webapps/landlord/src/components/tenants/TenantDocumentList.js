@@ -1,3 +1,13 @@
+import BlankDocumentIllustration from '@microrealestate/commonui/components/illustrations/BlankDocumentIllustration';
+import CalendarDocumentIllustration from '@microrealestate/commonui/components/illustrations/CalendarDocumentIllustration';
+import ChecklistDocumentIllustration from '@microrealestate/commonui/components/illustrations/ChecklistDocumentIllustration';
+import EnvelopeDocumentIllustration from '@microrealestate/commonui/components/illustrations/EnvelopeDocumentIllustration';
+import HouseDocumentIllustration from '@microrealestate/commonui/components/illustrations/HouseDocumentIllustration';
+import KeysDocumentIllustration from '@microrealestate/commonui/components/illustrations/KeysDocumentIllustration';
+import MagnifierDocumentIllustration from '@microrealestate/commonui/components/illustrations/MagnifierDocumentIllustration';
+import ReceiptDocumentIllustration from '@microrealestate/commonui/components/illustrations/ReceiptDocumentIllustration';
+import ShieldDocumentIllustration from '@microrealestate/commonui/components/illustrations/ShieldDocumentIllustration';
+import TermsDocumentIllustration from '@microrealestate/commonui/components/illustrations/TermsDocumentIllustration';
 import { Button } from '@microrealestate/commonui/components/ui/button';
 import {
   Card,
@@ -19,12 +29,20 @@ import { LuCirclePlus } from 'react-icons/lu';
 import { useStore } from '@/providers/StoreProvider';
 import ConfirmDialog from '../ConfirmDialog';
 import DocumentList from '../DocumentList';
-import {
-  BlankDocumentIllustration,
-  TermsDocumentIllustration
-} from '../Illustrations';
 import Loading from '../Loading';
 import RichTextEditorDialog from '../RichTextEditor/RichTextEditorDialog';
+
+const TEMPLATE_ILLUSTRATIONS = [
+  TermsDocumentIllustration,
+  KeysDocumentIllustration,
+  ChecklistDocumentIllustration,
+  EnvelopeDocumentIllustration,
+  ReceiptDocumentIllustration,
+  CalendarDocumentIllustration,
+  MagnifierDocumentIllustration,
+  HouseDocumentIllustration,
+  ShieldDocumentIllustration
+];
 
 function DocumentItems({ onView, onEdit, onDelete, disabled, className }) {
   const store = useStore();
@@ -77,12 +95,16 @@ export default function TenantDocumentList({ disabled = false }) {
         illustration: <BlankDocumentIllustration />,
         value: {}
       },
-      ...templates.map((template) => ({
-        key: template._id,
-        label: template.name,
-        illustration: <TermsDocumentIllustration />,
-        value: template
-      }))
+      ...templates.map((template, index) => {
+        const Scene =
+          TEMPLATE_ILLUSTRATIONS[index % TEMPLATE_ILLUSTRATIONS.length];
+        return {
+          key: template._id,
+          label: template.name,
+          illustration: <Scene />,
+          value: template
+        };
+      })
     ];
   }, [t, store.template?.items, store.tenant?.selected?.leaseId]);
 
@@ -164,8 +186,7 @@ export default function TenantDocumentList({ disabled = false }) {
           variant="outline"
           onClick={() => setOpenDocumentCreatorDialog(true)}
           disabled={disabled}
-          className="text-xs font-normal gap-2 h-fit w-fit px-2 py-1.5 rounded-full"
-          data-cy="addTenantTextDocument"
+          className="text-xs font-normal gap-2 size-fit px-2 py-1.5 rounded-full"
         >
           <LuCirclePlus className="size-4 text-primary" />
           {t('Create a document')}
@@ -184,14 +205,13 @@ export default function TenantDocumentList({ disabled = false }) {
 
       <Drawer
         open={openDocumentCreatorDialog}
-        onOpenChange={creatingDocument ? setOpenDocumentCreatorDialog : null}
+        onOpenChange={
+          creatingDocument ? undefined : setOpenDocumentCreatorDialog
+        }
         dismissible={!creatingDocument}
       >
-        <DrawerContent
-          className="w-full h-full p-4 overflow-y-auto"
-          hideHandle={creatingDocument}
-        >
-          <DrawerHeader className="flex flex-row items-center justify-between p-0">
+        <DrawerContent fullScreen hideHandle={creatingDocument}>
+          <DrawerHeader className="flex flex-row items-center justify-between p-4">
             <DrawerTitle>{t('Create a document')}</DrawerTitle>
             <Button
               variant="secondary"
@@ -200,29 +220,33 @@ export default function TenantDocumentList({ disabled = false }) {
               {t('Close')}
             </Button>
           </DrawerHeader>
-          <div className="grid gap-4 mt-10 sm:flex sm:flex-wrap sm:mx-auto lg:mx-0">
-            {menuItems.map((item) => (
-              <Card
-                key={item.key}
-                onClick={() => handleClickAddText(item.value)}
-                className="w-full sm:w-96 cursor-pointer"
-                data-cy={`template-${item.label.replace(/\s/g, '')}`}
-              >
-                <CardHeader>
-                  <CardTitle className="h-12">
-                    <Button variant="link" className="text-xl">
-                      {item.label}
-                    </Button>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>{item.illustration}</CardContent>
-              </Card>
-            ))}
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {menuItems.map((item) => (
+                <Card
+                  key={item.key}
+                  onClick={() => handleClickAddText(item.value)}
+                  className="w-full cursor-pointer"
+                >
+                  <CardHeader>
+                    <CardTitle className="min-h-12">
+                      <Button
+                        variant="link"
+                        className="h-auto p-0 text-left text-xl wrap-break-word whitespace-normal"
+                      >
+                        {item.label}
+                      </Button>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>{item.illustration}</CardContent>
+                </Card>
+              ))}
+            </div>
           </div>
           {creatingDocument ? (
             <Loading
               fullScreen={false}
-              className="absolute top-0 left-0 right-0 bottom-0 bg-secondary/50"
+              className="absolute inset-0 bg-secondary/50"
             />
           ) : null}
         </DrawerContent>

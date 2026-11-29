@@ -15,7 +15,7 @@ import {
 } from '@microrealestate/commonui/components/ui/table';
 import { useQueryClient } from '@tanstack/react-query';
 import { Form, Formik } from 'formik';
-import { toJS } from 'mobx';
+import { flowResult, toJS } from 'mobx';
 import { observer } from 'mobx-react-lite';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -38,11 +38,6 @@ import NewPropertyDialog from './NewPropertyDialog';
 import PropertyIcon from './PropertyIcon';
 import PropertyPicker from './PropertyPicker';
 import PropertyStatusBadge from './PropertyStatusBadge';
-
-type StoreResult = { status: number; data?: Unit };
-function result(flowCall: unknown) {
-  return flowCall as Promise<StoreResult>;
-}
 
 function useUnits() {
   const store = useStore();
@@ -117,7 +112,9 @@ const IncludedProperties = observer(function IncludedProperties() {
     );
 
   const onAttach = async (ids: string[]) => {
-    const { status } = await result(store.property.attach(property._id, ids));
+    const { status } = await flowResult(
+      store.property.attach(property._id, ids)
+    );
     if (status !== 200) {
       toast.error(
         status === 422
@@ -131,7 +128,7 @@ const IncludedProperties = observer(function IncludedProperties() {
   };
 
   const onDetach = async () => {
-    const { status } = await result(
+    const { status } = await flowResult(
       store.property.detach(property._id, selectedRows)
     );
     if (status !== 200) {
@@ -245,7 +242,7 @@ const IncludedProperties = observer(function IncludedProperties() {
                     />
                   ) : (
                     <>
-                      <span aria-hidden="true">—</span>
+                      <span aria-hidden="true">-</span>
                       <span className="sr-only">{t('Non-rental')}</span>
                     </>
                   )}
@@ -291,9 +288,6 @@ const IncludedProperties = observer(function IncludedProperties() {
   );
 });
 
-// One form for the parent, saved by the button at the bottom. Attaching and
-// detaching act at once: their buttons are type="button" and their dialogs
-// render outside the <form>.
 const PropertyStructure = observer(function PropertyStructure() {
   const t = useTranslations('common');
   const queryClient = useQueryClient();
@@ -301,13 +295,13 @@ const PropertyStructure = observer(function PropertyStructure() {
   const candidates = parentCandidates(property._id, property.type, units);
 
   const onSubmit = async ({ parentId }: { parentId: string }) => {
-    const { status, data } = await result(
+    const { status, data } = await flowResult(
       store.property.update({
         ...toJS(store.property.selected),
         parentId: parentId === NO_PARENT ? null : parentId
       })
     );
-    if (status !== 200) {
+    if (status !== 200 || !data) {
       return toast.error(
         status === 422
           ? t('This property cannot be attached to the selected property')
@@ -320,7 +314,6 @@ const PropertyStructure = observer(function PropertyStructure() {
 
   return (
     <Formik
-      // starts over from the saved value once it is saved
       key={`${property._id}-${property.parentId ?? NO_PARENT}`}
       initialValues={{ parentId: property.parentId || NO_PARENT }}
       onSubmit={onSubmit}

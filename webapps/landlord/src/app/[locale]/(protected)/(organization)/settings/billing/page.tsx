@@ -20,7 +20,6 @@ function BillingSettings() {
         'The bank account and company details printed on payment notices and receipts.'
       )}
       loading={isLoading}
-      dataCy="billingPage"
     >
       <Card>
         <CardContent className="pt-6">

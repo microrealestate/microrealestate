@@ -1,4 +1,5 @@
-import type { API } from '@microrealestate/shared';
+import type { API, PeriodUnit } from '@microrealestate/shared';
+import type { Moment } from 'moment';
 import type { RentSort, RentSortKey } from './rentView';
 
 export type MonthRent = API.Landlord.Rent.RentViewData & {
@@ -7,9 +8,11 @@ export type MonthRent = API.Landlord.Rent.RentViewData & {
 };
 
 export type MonthRents = {
-  overview: API.Landlord.Rent.RentMonthOverview;
+  overview: API.Landlord.Rent.RentsOverview;
   rents: MonthRent[];
 };
+
+export type PagePeriod = { unit: PeriodUnit; from: Moment; to: Moment };
 
 export type RentTableViewProps = {
   rents: MonthRent[];
@@ -18,4 +21,5 @@ export type RentTableViewProps = {
   canSelect: boolean;
   sort: RentSort;
   onSort: (key: RentSortKey) => void;
+  pagePeriod: PagePeriod;
 };

@@ -13,7 +13,7 @@ export async function resetData(options: ResetDataOptions) {
   console.log(chalk.dim(`target ${options.url}`));
   console.log(
     chalk.yellow(
-      'Resetting the database: accounts, organizations, properties, tenants, leases, documents and every redis key are dropped. This is irreversible — no data will be seeded afterwards.'
+      'Resetting the database: accounts, organizations, properties, tenants, leases, documents and every redis key are dropped. This is irreversible - no data will be seeded afterwards.'
     )
   );
   await client.reset();
@@ -50,7 +50,12 @@ export function displayHelp() {
     {
       name: 'resetdata',
       description:
-        'Drop the database contents (accounts, organizations, properties, tenants, leases, documents and every redis key) through the api. Does not seed anything afterwards — the instance is left empty. The application has to be started (in DEV or CI mode) to run this command: the reset endpoint is only exposed when the gateway does not run in production mode.'
+        'Drop the database contents (accounts, organizations, properties, tenants, leases, documents and every redis key) through the api. Does not seed anything afterwards - the instance is left empty. The application has to be started (in DEV or CI mode) to run this command: the reset endpoint is only exposed when the gateway does not run in production mode.'
+    },
+    {
+      name: 'strings',
+      description:
+        'Harvest the translatable strings of the webapps and services, then rewrite their locale files: add the new keys (in English, to translate) and remove the unused ones.'
     }
   ];
 
@@ -75,11 +80,20 @@ export function displayHelp() {
       `  ${'--url=<url>'.padEnd(20, ' ')}Application url, defaults to http://localhost:8080`
     )
   );
+  console.log(
+    chalk.white(
+      `  ${'--check'.padEnd(20, ' ')}strings only: write nothing, exit with code 1 when a locale file is out of date`
+    )
+  );
+  console.log(
+    chalk.white(
+      `  ${'--only=<name>'.padEnd(20, ' ')}strings only: one workspace (landlord, tenant, api, emailer, pdfgenerator)`
+    )
+  );
   console.log('');
   console.log(chalk.white('Commands:'));
   console.log('');
   commands.forEach((command) => {
-    // display the command name and description
     console.log(
       chalk.white(`  ${command.name.padEnd(20, ' ')}${command.description}`)
     );

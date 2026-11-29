@@ -22,9 +22,7 @@ export default function TemplateForm({ onSubmit }) {
         <TemplateList />
       </Section>
       {store.lease?.selected.stepperMode ? (
-        <Button onClick={handleNext} data-cy="submit">
-          {t('Save')}
-        </Button>
+        <Button onClick={handleNext}>{t('Save')}</Button>
       ) : null}
     </>
   );

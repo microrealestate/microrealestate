@@ -264,8 +264,6 @@ function LeaseContractForm({ readOnly, onSubmit }) {
     async (lease) => {
       await onSubmit({
         leaseId: lease.leaseId,
-        frequency: store.lease.items.find(({ _id }) => _id === lease.leaseId)
-          .timeRange,
         beginDate: lease.beginDate || '',
         endDate: lease.endDate || '',
         terminationDate: lease.terminationDate || '',
@@ -293,14 +291,14 @@ function LeaseContractForm({ readOnly, onSubmit }) {
           })
       });
     },
-    [onSubmit, store.lease.items]
+    [onSubmit]
   );
 
   const handleFormValidation = useCallback((value) => {
     try {
       validateYupSchema(value, validationSchema, true, value);
     } catch (err) {
-      return yupToFormErrors(err); //for rendering validation errors
+      return yupToFormErrors(err);
     }
     return {};
   }, []);
@@ -318,8 +316,8 @@ function LeaseContractForm({ readOnly, onSubmit }) {
             ({ _id }) => _id === values.leaseId
           );
           contractDuration =
-            lease.numberOfTerms && lease.timeRange
-              ? moment.duration(lease.numberOfTerms, lease.timeRange)
+            lease?.numberOfTerms && lease.rentFrequency
+              ? moment.duration(lease.numberOfTerms, lease.rentFrequency)
               : null;
         }
 
@@ -377,20 +375,23 @@ function LeaseContractForm({ readOnly, onSubmit }) {
                 readOnly={readOnly}
                 organizationName={store.organization.selected?.name}
               />
-              <PaymentsField
-                name="securityDepositRefund"
-                items={values.securityDepositRefund}
-                emptyItem={emptySecurityDeposit()}
-                addLabel={t('Add a security deposit refund')}
-                renderTitle={(_, index) =>
-                  t('Refund installment {count}', { count: index + 1 })
-                }
-                paymentTypes={paymentTypes.itemList}
-                typeKey="paymentType"
-                minItems={0}
-                readOnly={readOnly}
-                organizationName={store.organization.selected?.name}
-              />
+              {(values.terminated ||
+                values.securityDepositRefund.length > 0) && (
+                <PaymentsField
+                  name="securityDepositRefund"
+                  items={values.securityDepositRefund}
+                  emptyItem={emptySecurityDeposit()}
+                  addLabel={t('Add a security deposit refund')}
+                  renderTitle={(_, index) =>
+                    t('Refund installment {count}', { count: index + 1 })
+                  }
+                  paymentTypes={paymentTypes.itemList}
+                  typeKey="paymentType"
+                  minItems={0}
+                  readOnly={readOnly}
+                  organizationName={store.organization.selected?.name}
+                />
+              )}
             </Section>
             <Section label={t('Properties')}>
               <ArrayField
@@ -426,9 +427,8 @@ function LeaseContractForm({ readOnly, onSubmit }) {
                       propertyToUpdate.rent = selectedProperty?.price || '';
                       propertyToUpdate.expenses = [
                         {
-                          key: nanoid(),
+                          ...emptyExpense(),
                           title: t('General charges'),
-                          // TODO: find another way to have expenses configurable
                           amount:
                             Math.round(selectedProperty.price * 100 * 0.1) /
                             100,

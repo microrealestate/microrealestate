@@ -14,12 +14,10 @@ export type Unit = {
   price?: number;
 };
 
-// The select field cannot hold an empty value, so "no parent" has its own.
 export const NO_PARENT = 'none';
 
 export const NOT_FOR_RENT = 'notforrent';
 
-// Colors of a status, shared by the stacking plan tiles and its legend.
 export const STATUS_CLASSES: Record<string, string> = {
   vacant: 'border-success bg-success/10',
   occupied: 'bg-secondary',
@@ -130,8 +128,6 @@ export function defaultChildKind(
   return best;
 }
 
-// The status shown and filtered on: a vacant unit kept only to group others
-// is not vacant stock.
 export function displayStatus(unit: Unit): string | undefined {
   return unit.status === 'vacant' && !unit.availableForRent
     ? NOT_FOR_RENT

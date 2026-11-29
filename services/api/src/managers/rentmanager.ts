@@ -2,21 +2,28 @@ import {
   Collections,
   DateFormat,
   formatError,
+  Leases,
   logger,
   type Middlewares,
   Service,
   ServiceError
 } from '@microrealestate/common';
-import type { API, Rent, TenantType } from '@microrealestate/shared';
+import type { API, Rent } from '@microrealestate/shared';
 import axios from 'axios';
 import type { Moment } from 'moment';
 import moment from 'moment';
+import {
+  findRentsDue,
+  findTenantRents,
+  type LeanTenant,
+  MAX_PERIOD_DAYS,
+  parsePeriod,
+  rentsOverview
+} from '../queries/rents';
 import * as Contract from './contract';
 import * as FD from './frontdata';
 
 type Realm = NonNullable<Express.Request['realm']>;
-
-type LeanTenant = TenantType & { _id: string; frequency?: string };
 
 function acceptLanguageHeader(raw: string | string[] | undefined): string {
   if (Array.isArray(raw)) {
@@ -33,45 +40,8 @@ function toRentView(
 
 type EmailStatusByTenant = Record<
   string,
-  Record<string, API.Landlord.Rent.RentEmailSendRecord[]>
+  Record<number, Record<string, API.Landlord.Rent.RentEmailSendRecord[]>>
 >;
-
-async function _findOccupants(
-  realm: Realm,
-  tenantId: string | null | undefined,
-  startTerm?: number,
-  endTerm?: number
-): Promise<LeanTenant[]> {
-  const $and: Record<string, unknown>[] = [{ realmId: realm._id }];
-  if (tenantId) {
-    $and.push({ _id: tenantId });
-  }
-  if (startTerm !== undefined && endTerm !== undefined) {
-    $and.push({ 'rents.term': { $gte: startTerm } });
-    $and.push({ 'rents.term': { $lte: endTerm } });
-  } else if (startTerm !== undefined) {
-    $and.push({ 'rents.term': startTerm });
-  }
-
-  const dbTenants = await Collections.Tenant.find({ $and })
-    .sort({
-      name: 1
-    })
-    .lean();
-
-  return dbTenants.map((tenant) => {
-    const t = tenant as LeanTenant;
-    t._id = String(t._id);
-    if (startTerm !== undefined && endTerm !== undefined) {
-      t.rents = t.rents.filter(
-        (rent) => rent.term >= startTerm && rent.term <= endTerm
-      );
-    } else if (startTerm !== undefined) {
-      t.rents = t.rents.filter((rent) => rent.term === startTerm);
-    }
-    return t;
-  });
-}
 
 async function _getEmailStatus(
   authorizationHeader: string | undefined,
@@ -96,26 +66,17 @@ async function _getEmailStatus(
     );
     logger.debug('email statuses fetched');
     return response.data.reduce<EmailStatusByTenant>((acc, status) => {
-      if (!status.sentDate || !status.sentTo) {
+      const term = status.params?.term;
+      if (!status.sentDate || !status.sentTo || !term) {
         return acc;
       }
-      const data = {
-        sentTo: status.sentTo,
-        sentDate: status.sentDate
-      };
-      if (!acc[status.recordId]) {
-        acc[status.recordId] = { [status.templateName]: [] };
-      }
-      const bucket = acc[status.recordId] as Record<
-        string,
-        API.Landlord.Rent.RentEmailSendRecord[]
-      >;
-      let documents = bucket[status.templateName];
-      if (!documents) {
-        documents = [];
-        bucket[status.templateName] = documents;
-      }
-      documents.push(data);
+      const byTerm = acc[status.recordId] ?? {};
+      acc[status.recordId] = byTerm;
+      const byName = byTerm[term] ?? {};
+      byTerm[term] = byName;
+      const sent = byName[status.templateName] ?? [];
+      byName[status.templateName] = sent;
+      sent.push({ sentTo: status.sentTo, sentDate: status.sentDate });
       return acc;
     }, {});
   } catch (error: unknown) {
@@ -132,62 +93,33 @@ async function _getEmailStatus(
   }
 }
 
-async function _getRentsDataByTerm(
+async function _getRentsDue(
   authorizationHeader: string | undefined,
   locale: string,
   realm: Realm,
-  currentDate: Moment,
-  frequency: moment.unitOfTime.StartOf
-): Promise<API.Landlord.Rent.GetRentsByMonth.ResponseBody> {
-  const startTerm = Number(currentDate.startOf(frequency).format('YYYYMMDDHH'));
-  const endTerm = Number(currentDate.endOf(frequency).format('YYYYMMDDHH'));
+  start: Moment,
+  end: Moment
+): Promise<API.Landlord.Rent.GetRents.ResponseBody> {
+  const dueRents = await findRentsDue(String(realm._id), start, end);
+  const overview = rentsOverview(dueRents);
+  if (!dueRents.length) {
+    return { overview, rents: [] };
+  }
 
-  const [dbOccupants, emailStatus = {}] = await Promise.all([
-    _findOccupants(realm, null, startTerm, endTerm),
-    _getEmailStatus(authorizationHeader, locale, startTerm, endTerm).catch(
-      (error: unknown) => {
-        logger.error(formatError(error));
-        return {} as EmailStatusByTenant;
-      }
-    )
-  ]);
+  const terms = dueRents.map(({ rent }) => rent.term);
+  const emailStatus = await _getEmailStatus(
+    authorizationHeader,
+    locale,
+    Math.min(...terms),
+    Math.max(...terms)
+  ).catch((error: unknown) => {
+    logger.error(formatError(error));
+    return {} as EmailStatusByTenant;
+  });
 
-  const rents = dbOccupants.reduce<API.Landlord.Rent.RentViewData[]>(
-    (acc, occupant) => {
-      acc.push(
-        ...occupant.rents
-          .filter((rent) => rent.term >= startTerm && rent.term <= endTerm)
-          .map((rent) => toRentView(rent, occupant, emailStatus[occupant._id]))
-      );
-      return acc;
-    },
-    []
+  const rents = dueRents.map(({ occupant, rent }) =>
+    toRentView(rent, occupant, emailStatus[occupant._id]?.[rent.term])
   );
-
-  const overview: API.Landlord.Rent.RentMonthOverview = {
-    countAll: 0,
-    countPaid: 0,
-    countPartiallyPaid: 0,
-    countNotPaid: 0,
-    totalToPay: 0,
-    totalPaid: 0,
-    totalNotPaid: 0
-  };
-  rents.reduce((acc, rent) => {
-    if (rent.totalAmount <= 0 || rent.newBalance >= 0) {
-      acc.countPaid++;
-    } else if (rent.payment > 0) {
-      acc.countPartiallyPaid++;
-    } else {
-      acc.countNotPaid++;
-    }
-    acc.countAll++;
-    acc.totalToPay += rent.totalToPay;
-    acc.totalPaid += rent.payment;
-    acc.totalNotPaid -= rent.newBalance < 0 ? rent.newBalance : 0;
-    return acc;
-  }, overview);
-
   return { overview, rents };
 }
 
@@ -223,8 +155,10 @@ async function _updateByTerm(
     throw new ServiceError('tenant has no contract dates', 500);
   }
   const contract: Contract.Contract = {
-    frequency: (occupant.frequency ||
-      'months') as Contract.Contract['frequency'],
+    rentFrequency: await Leases.findRentFrequency(
+      String(realm._id),
+      occupant.leaseId
+    ),
     begin: occupant.beginDate,
     end: occupant.endDate,
     discount: occupant.discount || 0,
@@ -294,7 +228,9 @@ async function _updateByTerm(
     },
     occupant,
     { new: true }
-  ).lean();
+  )
+    .populate('leaseId')
+    .lean();
 
   if (!savedOccupantRaw) {
     throw new ServiceError('tenant not found', 404);
@@ -310,7 +246,7 @@ async function _updateByTerm(
   return toRentView(
     rent,
     savedOccupant,
-    emailStatus[String(savedOccupant._id)]
+    emailStatus[String(savedOccupant._id)]?.[Number(term)]
   );
 }
 
@@ -345,7 +281,7 @@ export const rentsOfOccupant: Middlewares.AsyncRequestHandler<
   const { id } = req.params;
   const term = Number(moment().format('YYYYMMDDHH'));
 
-  const dbOccupants = await _findOccupants(realm, id);
+  const dbOccupants = await findTenantRents(String(realm._id), id);
   if (!dbOccupants.length) {
     res.sendStatus(404);
     return;
@@ -402,10 +338,12 @@ async function _rentOfOccupant(
   term: string
 ): Promise<API.Landlord.Rent.RentViewData> {
   const [dbOccupants = [], emailStatus = {}] = await Promise.all([
-    _findOccupants(realm, tenantId, Number(term)).catch((error: unknown) => {
-      logger.error(formatError(error));
-      return [] as LeanTenant[];
-    }),
+    findTenantRents(String(realm._id), tenantId, Number(term)).catch(
+      (error: unknown) => {
+        logger.error(formatError(error));
+        return [] as LeanTenant[];
+      }
+    ),
     _getEmailStatus(authorizationHeader, locale, Number(term)).catch(
       (error: unknown) => {
         logger.error(formatError(error));
@@ -426,7 +364,11 @@ async function _rentOfOccupant(
   if (!firstRent) {
     throw new ServiceError('rent not found', 404);
   }
-  const rent = toRentView(firstRent, dbOccupant, emailStatus[dbOccupant._id]);
+  const rent = toRentView(
+    firstRent,
+    dbOccupant,
+    emailStatus[dbOccupant._id]?.[firstRent.term]
+  );
   if (rent.term === Number(moment().format('YYYYMMDDHH'))) {
     rent.active = 'active';
   }
@@ -435,28 +377,26 @@ async function _rentOfOccupant(
   return rent;
 }
 
-export const all: Middlewares.AsyncRequestHandler<
-  API.Landlord.Rent.GetRentsByMonth.RequestParams,
-  API.Landlord.Rent.GetRentsByMonth.ResponseBody,
-  API.Landlord.Rent.GetRentsByMonth.RequestBody
+export const list: Middlewares.AsyncRequestHandler<
+  API.Landlord.Rent.GetRents.RequestParams,
+  API.Landlord.Rent.GetRents.ResponseBody,
+  API.Landlord.Rent.GetRents.RequestBody,
+  API.Landlord.Rent.GetRents.RequestQuery
 > = async (req, res) => {
   const realm = req.realm;
   if (!realm) {
     throw new ServiceError('Realm not found', 500);
   }
 
-  let currentDate = moment().startOf('month');
-  if (req.params.year && req.params.month) {
-    currentDate = moment(`${req.params.month}/${req.params.year}`, 'MM/YYYY');
-  }
+  const { start, end } = parsePeriod(req.query, MAX_PERIOD_DAYS);
 
   res.json(
-    await _getRentsDataByTerm(
+    await _getRentsDue(
       req.headers.authorization,
       acceptLanguageHeader(req.headers['accept-language']),
       realm,
-      currentDate,
-      'months'
+      start,
+      end
     )
   );
 };

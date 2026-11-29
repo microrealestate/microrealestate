@@ -2,6 +2,7 @@ import {
   Collections,
   DateFormat,
   formatError,
+  Leases,
   logger,
   type Middlewares,
   Service,
@@ -10,7 +11,6 @@ import {
 } from '@microrealestate/common';
 import type {
   API,
-  LeaseTimeRange,
   LeaseType,
   PropertyType,
   TemplateType,
@@ -24,7 +24,6 @@ import * as FD from './frontdata';
 
 const nanoid = customAlphabet('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ', 12);
 
-// Template document enriched by aggregate + computed missing flag
 type FileToUploadDoc = TemplateType & {
   documents: Array<{
     _id: string;
@@ -33,7 +32,6 @@ type FileToUploadDoc = TemplateType & {
   missing: boolean;
 };
 
-// Tenant after aggregate + populate (leaseId and properties.propertyId are populated)
 type FetchedTenant = TenantType<string, LeaseType, PropertyType> & {
   terminated?: boolean;
   filesToUpload?: FileToUploadDoc[];
@@ -42,9 +40,8 @@ type FetchedTenant = TenantType<string, LeaseType, PropertyType> & {
 function formatTenant(
   tenant: API.Landlord.Tenant.OccupantRequestBody
 ): Partial<TenantType> {
-  const { frequency: _frequency, ...tenantWithoutFrequency } = tenant;
   const formattedTenant: Partial<TenantType> = {
-    ...tenantWithoutFrequency,
+    ...tenant,
     beginDate: tenant.beginDate,
     endDate: tenant.endDate,
     terminationDate: tenant.terminationDate,
@@ -84,8 +81,6 @@ async function buildPropertyMap(
   }, {});
 }
 
-// Units already in the lease (`keptPropertyIds`) pass whatever their flag, so
-// a lease signed before the flag was set stays editable.
 function assertAvailableForRent(
   propertyMap: Record<string, PropertyType>,
   properties: { propertyId: string }[] | undefined,
@@ -192,7 +187,6 @@ async function fetchTenants(
     { path: 'properties.propertyId' }
   ]);
 
-  // TODO: compute the missing doc property in mongodb
   const now = moment();
   tenants.forEach((tenant) => {
     tenant.filesToUpload?.forEach((fileToUpload: FileToUploadDoc) => {
@@ -225,9 +219,6 @@ function propertiesHaveRentData(
   );
 }
 
-////////////////////////////////////////////////////////////////////////////////
-// Exported functions
-////////////////////////////////////////////////////////////////////////////////
 export const add: Middlewares.AsyncRequestHandler<
   API.Landlord.Tenant.PostAddOccupant.RequestParams,
   API.Landlord.Tenant.PostAddOccupant.ResponseBody,
@@ -246,7 +237,6 @@ export const add: Middlewares.AsyncRequestHandler<
   const propertyMap = await buildPropertyMap(realm);
   assertAvailableForRent(propertyMap, occupant.properties);
 
-  // Copy each property from the db, never from the request
   occupant.properties?.forEach((property) => {
     const propertyInfo = propertyMap[property.propertyId];
     if (!propertyInfo) {
@@ -257,7 +247,6 @@ export const add: Middlewares.AsyncRequestHandler<
     property.expenses = property.expenses || [];
   });
 
-  // Build rents from contract
   try {
     occupant.rents = [];
     const occupantProperties = occupant.properties;
@@ -270,7 +259,10 @@ export const add: Middlewares.AsyncRequestHandler<
       const contract = Contract.create({
         begin: occupant.beginDate,
         end: occupant.endDate,
-        frequency: (req.body.frequency || 'months') as LeaseTimeRange,
+        rentFrequency: await Leases.findRentFrequency(
+          String(realm._id),
+          occupant.leaseId
+        ),
         properties: occupantProperties as Contract.ContractProperty[]
       });
 
@@ -333,7 +325,6 @@ export const update: Middlewares.AsyncRequestHandler<
     );
 
     newOccupant.properties = newOccupant.properties?.map((rentedProperty) => {
-      // a unit already in the lease keeps its stored copy, a new one is copied from the db
       const originalProperty = originalOccupant.properties?.find(
         ({ propertyId }) => propertyId === rentedProperty.propertyId
       );
@@ -350,7 +341,6 @@ export const update: Middlewares.AsyncRequestHandler<
       return rentedProperty;
     });
 
-    // Build rents from contract
     const occupantProperties = newOccupant.properties;
     if (
       newOccupant.beginDate &&
@@ -359,14 +349,17 @@ export const update: Middlewares.AsyncRequestHandler<
       propertiesHaveRentData(occupantProperties)
     ) {
       try {
-        const termFrequency = (req.body.frequency ||
-          'months') as LeaseTimeRange;
+        const termFrequency = await Leases.findRentFrequency(
+          String(realm._id),
+          newOccupant.leaseId ?? originalOccupant.leaseId?.toString(),
+          session
+        );
 
         if (originalOccupant.beginDate && originalOccupant.endDate) {
           const contract: Contract.Contract = {
             begin: originalOccupant.beginDate,
             end: originalOccupant.endDate,
-            frequency: termFrequency,
+            rentFrequency: termFrequency,
             terms: Math.ceil(
               moment(originalOccupant.endDate, DateFormat.DATE_FORMAT).diff(
                 moment(originalOccupant.beginDate, DateFormat.DATE_FORMAT),
@@ -385,7 +378,7 @@ export const update: Middlewares.AsyncRequestHandler<
             end: newOccupant.endDate,
             termination: newOccupant.terminationDate,
             properties: occupantProperties as Contract.ContractProperty[],
-            frequency: termFrequency
+            rentFrequency: termFrequency
           };
           if (newOccupant.vatRatio !== undefined) {
             modification.vatRate = newOccupant.vatRatio;
@@ -400,7 +393,7 @@ export const update: Middlewares.AsyncRequestHandler<
           const contract: Contract.Contract = {
             begin: newOccupant.beginDate,
             end: newOccupant.endDate,
-            frequency: termFrequency,
+            rentFrequency: termFrequency,
             terms: Math.ceil(
               moment(newOccupant.endDate, DateFormat.DATE_FORMAT).diff(
                 moment(newOccupant.beginDate, DateFormat.DATE_FORMAT),
@@ -528,7 +521,6 @@ export const remove: Middlewares.AsyncRequestHandler<
       }
     }
 
-    // remove tenants in db
     await Collections.Tenant.deleteMany({
       realmId: realm._id,
       _id: { $in: occupantIds }

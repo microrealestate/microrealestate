@@ -1,7 +1,7 @@
+import EmptyIllustration from '@microrealestate/commonui/components/illustrations/EmptyIllustration';
 import { Card } from '@microrealestate/commonui/components/ui/card';
 import { cn } from '@microrealestate/commonui/utils';
 import { useTranslations } from 'next-intl';
-import { EmptyIllustration } from '@/components/Illustrations';
 import { NOT_FOR_RENT, STATUS_CLASSES, type Unit } from '../composition';
 import { type Block, stackingPlan } from '../stackingPlan';
 import { BlockContent, GroupHeader } from './Group';
@@ -48,11 +48,21 @@ export default function PropertyStackingPlan({
     : undefined;
 
   if (!cards.length && !others.length) {
-    return <EmptyIllustration label={t('No properties found')} />;
+    return data.length === 0 ? (
+      <EmptyIllustration
+        label={t('No properties found')}
+        hint={t('Add a property to start renting it out.')}
+      />
+    ) : (
+      <EmptyIllustration
+        label={t('No property matches your search')}
+        hint={t('Change the search text or the filters.')}
+      />
+    );
   }
 
   return (
-    <div className="space-y-4" data-cy="propertyStackingPlan">
+    <div className="space-y-4">
       {cards.map((card) => (
         <Card key={card.key} className="space-y-3 p-4">
           <GroupHeader block={card} units={data} as="h2" />

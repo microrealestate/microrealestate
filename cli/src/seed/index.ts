@@ -82,7 +82,6 @@ async function configureDevThirdParties(
   url: string
 ) {
   const email = dataset.credentials.email;
-  // Receipts and password resets link back into the app: the seed target is where it is reached
   const domain = new URL(url).host;
 
   await client.api('patch', `/realms/${realmId}`, {
@@ -123,8 +122,6 @@ async function createContract(client: SeedClient, dataset: DemoDataset) {
       description: dataset.contract.description,
       timeRange: 'months',
       numberOfTerms: 108,
-      // the api only stores active: true when numberOfTerms and timeRange are
-      // sent in the same request (services/api/src/managers/leasemanager.ts)
       active: true
     }
   );
@@ -197,8 +194,6 @@ async function createTenants(
     const beginDate = leaseBeginDate(demoTenant.beginMonthsAgo);
     const endDate = leaseEndDate(demoTenant.endMonthsAhead);
 
-    // Rents are only generated when every property carries a rent, an entryDate
-    // and an exitDate, see propertiesHaveRentData in occupantmanager.
     const properties = demoTenant.properties.map(({ name, expense }) => {
       const propertyId = propertyIdsByName.get(name);
       if (!propertyId) {
@@ -306,11 +301,6 @@ function round2(amount: number) {
   return Math.round(amount * 100) / 100;
 }
 
-// POST /tenants builds the rent schedule without the tenant vat rate: the api
-// only applies it when a term is settled and the contract is recomputed. So the
-// first settlement of a tenant reads a total that is short by the vat, and the
-// payment has to be replayed against the recomputed total. payTerm replaces the
-// payments of a term, so patching the same term again corrects it.
 async function settleTerm(
   client: SeedClient,
   dataset: DemoDataset,
@@ -355,7 +345,6 @@ async function settleTerm(
   );
 }
 
-// Settles oldest first: an unsettled term carries its balance to the next one.
 async function recordPayments(
   client: SeedClient,
   dataset: DemoDataset,
@@ -363,8 +352,6 @@ async function recordPayments(
   settlement: SettlementProfile
 ) {
   const term = currentTerm();
-  // the tenant returned by POST /tenants carries no rents: toOccupantData strips
-  // them, the rent schedule is only readable through this endpoint
   const { rents } =
     await client.api<API.Landlord.Rent.GetTenantRents.ResponseBody>(
       'get',
@@ -390,7 +377,6 @@ async function recordPayments(
 
   for (const [index, termToSettle] of termsToSettle.entries()) {
     const isLast = profile.partialLast && index === termsToSettle.length - 1;
-    // read the term back: settling a term changes the balance of the next one
     const rent =
       await client.api<API.Landlord.Rent.GetTenantRentByTerm.ResponseBody>(
         'get',
@@ -457,8 +443,6 @@ async function seed({ url, keep, dev }: SeedOptions & { dev: boolean }) {
     console.log(`${chalk.green('reset')} database emptied`);
   }
 
-  // signup stays open only while the database holds no account, so --keep may
-  // still need it when it runs against an empty instance
   if (await client.isSignUpAvailable()) {
     await client.signUp(dataset.credentials);
     console.log(`${chalk.green('account')} ${dataset.credentials.email}`);

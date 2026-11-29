@@ -50,7 +50,6 @@ type BaseProps = {
   messageIcon?: ReactNode;
   variant?: Variant;
   className?: string;
-  dataCy?: string;
   children?: ReactNode;
 };
 
@@ -78,7 +77,6 @@ export default function TodoCard({
   navigateTo,
   onClick,
   className,
-  dataCy,
   children
 }: BaseProps & MessageContactProps & ActionProps) {
   const t = useTranslations('common');
@@ -99,7 +97,6 @@ export default function TodoCard({
       }
       return;
     }
-    // navigation unmounts the card, so leave clicked=true to keep it disabled
     const path = navigateTo.startsWith('/') ? navigateTo : `/${navigateTo}`;
     router.push(`/${locale}${path}`);
   };
@@ -118,7 +115,6 @@ export default function TodoCard({
         border,
         className
       )}
-      data-cy={dataCy}
     >
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="flex items-center gap-3 flex-1">
@@ -165,7 +161,6 @@ export default function TodoCard({
               onClick={handleClick}
               disabled={clicked}
               className="w-full sm:w-auto"
-              data-cy={dataCy ? `${dataCy}-button` : undefined}
             >
               {clicked ? <LuRotateCw className="animate-spin size-4" /> : null}
               {clicked ? t('Processing...') : buttonText}

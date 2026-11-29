@@ -28,7 +28,6 @@ export async function generateTokens(dbAccount) {
     }
   );
 
-  // save tokens
   await Service.getInstance().redisClient.set(refreshToken, accessToken);
   await Service.getInstance().redisClient.expire(
     refreshToken,

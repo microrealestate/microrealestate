@@ -11,7 +11,6 @@ import { type PageAction, PageActionBar } from './PageActions';
 
 type PageProps = {
   children?: ReactNode;
-  dataCy?: string;
   className?: string;
   loading?: boolean;
   title?: ReactNode;
@@ -27,7 +26,6 @@ type PageProps = {
 
 export default function Page({
   children,
-  dataCy,
   className,
   loading = false,
   title,
@@ -53,7 +51,6 @@ export default function Page({
 
   return (
     <div
-      data-cy={dataCy}
       className={cn(
         'px-4 pt-5 pb-2 mb-24 md:container md:mx-auto md:px-6 md:pt-8 md:mb-4',
         className
@@ -67,7 +64,6 @@ export default function Page({
             onClick={onBack}
             className="gap-2 -ml-2"
             aria-label={t('Back')}
-            data-cy="backButton"
           >
             <LuArrowLeft className="size-4" />
             {t('Back')}

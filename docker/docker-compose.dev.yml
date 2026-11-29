@@ -1,7 +1,4 @@
 services:
-  ###############################################################################
-  # Redis
-  ###############################################################################
   redis:
     mem_limit: !reset null
     memswap_limit: !reset null
@@ -10,9 +7,6 @@ services:
     networks:
       - data
       - egress
-  ###############################################################################
-  # Mongo
-  ###############################################################################
   mongo:
     mem_limit: !reset null
     memswap_limit: !reset null
@@ -21,15 +15,9 @@ services:
     networks:
       - data
       - egress
-  ###############################################################################
-  # Reverse Proxy
-  ###############################################################################
   reverse-proxy:
     ports: !override
       - '8080:80'
-  ###############################################################################
-  # ResetService
-  ###############################################################################
   resetservice:
     build:
       context: ..
@@ -69,9 +57,6 @@ services:
       - svc
       - data
       - egress
-  ###############################################################################
-  # Gateway
-  ###############################################################################
   gateway:
     image: !reset null
     mem_limit: !reset null
@@ -105,10 +90,7 @@ services:
       - web-landlord
       - web-tenant
       - svc
-      - egress-gateway # the svc network is internal, the published debugger port needs egress
-  ###############################################################################
-  # Authenticator
-  ###############################################################################
+      - egress-gateway
   authenticator:
     image: !reset null
     mem_limit: !reset null
@@ -140,9 +122,6 @@ services:
       - svc
       - data
       - egress
-  ###############################################################################
-  # PDFGenerator
-  ###############################################################################
   pdfgenerator:
     image: !reset null
     mem_limit: !reset null
@@ -176,9 +155,6 @@ services:
       - svc
       - data
       - egress
-  ###############################################################################
-  # Emailer
-  ###############################################################################
   emailer:
     image: !reset null
     mem_limit: !reset null
@@ -209,10 +185,6 @@ services:
     depends_on:
       smtp4dev:
         condition: service_started
-  ###############################################################################
-  # smtp4dev
-  # Local SMTP sink, catches all emails sent in DEV. Web UI on http://localhost:5080
-  ###############################################################################
   smtp4dev:
     image: rnwood/smtp4dev:v3
     environment:
@@ -227,10 +199,7 @@ services:
       - '5080:80'
     networks:
       - svc
-      - egress # the svc network is internal, published ports need egress
-  ###############################################################################
-  # api
-  ###############################################################################
+      - egress
   api:
     image: !reset null
     mem_limit: !reset null
@@ -264,9 +233,6 @@ services:
       - data
       - caddy-admin
       - egress
-  ###############################################################################
-  # tenant api
-  ###############################################################################
   tenantapi:
     image: !reset null
     mem_limit: !reset null
@@ -298,9 +264,6 @@ services:
       - svc
       - data
       - egress
-  ###############################################################################
-  # Landlord frontend
-  ###############################################################################
   landlord-frontend:
     image: !reset null
     mem_limit: !reset null
@@ -324,7 +287,6 @@ services:
       - ../webapps/commonui/postcss.config.mjs:/usr/app/webapps/commonui/postcss.config.mjs
       - ../webapps/landlord/locales:/usr/app/webapps/landlord/locales
       - ../webapps/landlord/public:/usr/app/webapps/landlord/public
-      - ../webapps/landlord/scripts:/usr/app/webapps/landlord/scripts
       - ../webapps/landlord/src:/usr/app/webapps/landlord/src
       - ../webapps/landlord/next.config.js:/usr/app/webapps/landlord/next.config.js
       - ../webapps/landlord/package.json:/usr/app/webapps/landlord/package.json
@@ -333,10 +295,7 @@ services:
       - ../version.json:/usr/app/version.json:ro
     networks:
       - web-landlord
-      - egress-landlord # next/font/google fetches Inter at compile time
-  ###############################################################################
-  # Tenant frontend
-  ###############################################################################
+      - egress-landlord
   tenant-frontend:
     image: !reset null
     mem_limit: !reset null
@@ -368,21 +327,11 @@ services:
       - ../webapps/tenant/tsconfig.json:/usr/app/webapps/tenant/tsconfig.json
     networks:
       - web-tenant
-      - egress-tenant # next/font/google fetches Inter at compile time
-###############################################################################
-# Networks
-# DEV only. The frontends need the internet at compile time (next/font/google
-# fetches Inter), but egress is an ordinary bridge shared with mongo, redis and
-# every service, and Docker resolves a name over any shared network. A private
-# bridge per frontend gives each one outbound access with no lateral path to
-# another container.
-###############################################################################
+      - egress-tenant
 networks:
   egress-landlord:
     driver: bridge
   egress-tenant:
     driver: bridge
-  # The gateway publishes its debugger port in DEV, which an internal network drops.
-  # Its own bridge keeps it off the egress it would otherwise share with mongo.
   egress-gateway:
     driver: bridge

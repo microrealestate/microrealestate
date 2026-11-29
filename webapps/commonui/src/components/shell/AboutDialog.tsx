@@ -111,7 +111,6 @@ function ViewHeader({
         className="size-8 shrink-0"
         onClick={onBack}
         aria-label={backLabel}
-        data-cy="aboutBack"
       >
         <LuChevronLeft className="size-5" />
       </Button>
@@ -160,19 +159,18 @@ function AboutView({
           type="button"
           onClick={() => setPlayCount((count) => count + 1)}
           aria-label={t('Play the animation again')}
-          className="rounded-xl transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95"
-          data-cy="aboutIllustration"
+          className="rounded-xl transition-transform hover:scale-105 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring active:scale-95"
         >
           <AppLogo key={playCount} size={96} animated />
         </button>
         <DialogTitle className="text-2xl">{appName}</DialogTitle>
-        <DialogDescription className="italic" data-cy="aboutTagline">
+        <DialogDescription className="italic">
           {taglines[taglineIndex]}
         </DialogDescription>
       </DialogHeader>
 
       <div className="flex flex-col items-center gap-1 text-center text-sm text-muted-foreground">
-        <p data-cy="aboutAuthor">
+        <p>
           {t.rich(
             'Crafted with <heart></heart> by <authorLink>{author}</authorLink>',
             {
@@ -192,7 +190,7 @@ function AboutView({
             }
           )}
         </p>
-        <p data-cy="aboutLicense">
+        <p>
           {t.rich('Shared under the <licenseLink>{license}</licenseLink>', {
             license: app.license.name,
             licenseLink: (chunks) => (
@@ -200,7 +198,7 @@ function AboutView({
             )
           })}
         </p>
-        <p data-cy="aboutHelp">
+        <p>
           {t.rich(
             'Found a bug or need help? <issuesLink>Tell us on GitHub</issuesLink>',
             {
@@ -211,9 +209,9 @@ function AboutView({
           )}
         </p>
         {label ? (
-          <p className="text-xs" data-cy="aboutVersion">
+          <p className="text-xs">
             {date && !Number.isNaN(date.getTime())
-              ? t.rich('Build <code>{sha}</code> · {date}', {
+              ? t.rich('Build <code>{sha}</code> - {date}', {
                   sha: label,
                   date: format.dateTime(date, { dateStyle: 'long' }),
                   code
@@ -227,7 +225,6 @@ function AboutView({
           onClick={onShowLicenses}
           disabled={licenses.status !== 'loaded'}
           className="mt-3 text-xs text-muted-foreground/80 underline-offset-4 hover:text-foreground hover:underline disabled:cursor-default disabled:opacity-50 disabled:hover:no-underline"
-          data-cy="aboutLicensesNav"
         >
           {t('Standing on the shoulders of open-source giants')}
           <span aria-hidden="true"> ›</span>
@@ -265,10 +262,7 @@ function LicensesView({
           count: entries.length
         })}
       </DialogDescription>
-      <ul
-        className="-mx-2 min-h-0 flex-1 overflow-y-auto"
-        data-cy="aboutLicenses"
-      >
+      <ul className="-mx-2 min-h-0 flex-1 overflow-y-auto">
         {entries.map((entry, index) => (
           <li key={`${entry.name}-${index}`}>
             <button
@@ -349,7 +343,6 @@ export default function AboutDialog({
           'flex max-h-[90svh] flex-col gap-4',
           view === 'about' ? 'gap-6 overflow-y-auto' : 'h-[min(40rem,85svh)]'
         )}
-        data-cy="aboutDialog"
       >
         {view === 'about' ? (
           <AboutView

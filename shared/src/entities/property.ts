@@ -15,6 +15,20 @@ export const PROPERTY_KINDS = [
 ] as const;
 export type PropertyKind = (typeof PROPERTY_KINDS)[number];
 
+export const PROPERTY_KIND_LABELS: Readonly<Record<PropertyKind, string>> = {
+  estate: 'Estate',
+  building: 'Building',
+  floor: 'Floor',
+  apartment: 'Apartment',
+  office: 'Office',
+  store: 'Store',
+  room: 'Room',
+  cellar: 'Cellar',
+  garage: 'Garage',
+  parking: 'Parking spot',
+  letterbox: 'Mailbox'
+};
+
 export type PropertyStatus = 'vacant' | 'occupied';
 
 export const PROPERTY_COUNT_WARN_THRESHOLD = 5;

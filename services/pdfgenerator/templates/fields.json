@@ -322,5 +322,23 @@
     "marker": "{{properties.total.allInclusiveRentWithVATAmount}}",
     "type": "amount",
     "group": "lease"
+  },
+  {
+    "_id": "lease_rentFrequency",
+    "marker": "{{lease.rentFrequency}}",
+    "type": "string",
+    "group": "lease"
+  },
+  {
+    "_id": "lease_paymentTiming",
+    "marker": "{{lease.paymentTiming}}",
+    "type": "string",
+    "group": "lease"
+  },
+  {
+    "_id": "lease_rentDueDay",
+    "marker": "{{lease.rentDueDay}}",
+    "type": "string",
+    "group": "lease"
   }
 ]

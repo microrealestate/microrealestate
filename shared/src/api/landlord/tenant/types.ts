@@ -1,9 +1,10 @@
+import type { RentFrequency } from '../../../entities/lease';
 import type { OccupantStatus, TenantType } from '../../../entities/tenant';
 import type { LeaseData } from '../lease/types';
 
 export type OccupantData = TenantType & {
   lease?: Omit<LeaseData, 'usedByTenants'>;
-  frequency: string;
+  rentFrequency: RentFrequency;
   status: OccupantStatus;
   terminated: boolean;
   rental: number;
@@ -23,6 +24,4 @@ export type OccupantData = TenantType & {
   }[];
 };
 
-export type OccupantRequestBody = Partial<TenantType> & {
-  frequency?: string;
-};
+export type OccupantRequestBody = Partial<TenantType>;

@@ -52,19 +52,12 @@ export default class RedisClient {
     this.client.on('ready', () => {
       logger.debug('Redis ready');
     });
-    // this.client.on('monitor', (time, args /*, rawReply*/) => {
-    //   if (args && args.length && args[0] === 'auth') {
-    //     args[1] = '****';
-    //   }
-    //   logger.debug(args.join(', '));
-    // });
 
     this.get = this.client.get.bind(this.client);
     this.set = this.client.set.bind(this.client);
     this.del = this.client.del.bind(this.client);
     this.expire = this.client.expire.bind(this.client);
     this.keys = this.client.keys.bind(this.client);
-    // this.monitor = this.client.monitor.bind(this.client);
 
     await this.client.connect();
   }

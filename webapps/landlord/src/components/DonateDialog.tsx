@@ -85,7 +85,6 @@ export default function DonateDialog({
     <Dialog
       open={open}
       onOpenChange={(nextOpen) => {
-        // covers Esc, click outside and the built-in close button
         if (!nextOpen) {
           onSnooze();
         }
@@ -93,19 +92,16 @@ export default function DonateDialog({
     >
       <DialogContent
         className="max-h-[85vh] overflow-y-auto gap-6 p-6 sm:p-8"
-        // radix would otherwise land on the first footer button, which is a
-        // dismiss action: put the primary action under the initial focus
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           sponsorRef.current?.focus();
         }}
-        data-cy="donateDialog"
       >
         <DialogHeader className="space-y-3">
           <DialogTitle className="text-xl">
             {t("You're doing great!")} 🎉
           </DialogTitle>
-          <DialogDescription className="text-base leading-relaxed">
+          <DialogDescription className="text-base/relaxed">
             {hasCounts
               ? t(
                   '{propertyCount} properties and {tenantCount} tenants, all managed with software that is free to use.',
@@ -153,7 +149,6 @@ export default function DonateDialog({
               target="_blank"
               rel="noreferrer noopener"
               onClick={onSnooze}
-              data-cy="donateDialogSponsor"
             >
               <LuCoffee className="size-4 transition-transform duration-200 group-hover:-rotate-12 group-hover:scale-110" />
               {t('Buy me a coffee')}

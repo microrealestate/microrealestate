@@ -30,8 +30,6 @@ export function attachmentHeader(name = '') {
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;
 }
 
-// Move a file, falling back to copy+unlink when src and dest live on different
-// filesystems (rename would throw EXDEV). rename overwrites dest atomically.
 async function _moveFile(src: string, dest: string) {
   try {
     await fs.promises.rename(src, dest);
@@ -44,8 +42,6 @@ async function _moveFile(src: string, dest: string) {
   }
 }
 
-// Persists a staged upload to its final location under `uploadsDir` and owns the
-// staged temp file's lifecycle.
 export async function persistDocument({
   stagedPath,
   key,
@@ -63,15 +59,10 @@ export async function persistDocument({
     await _moveFile(stagedPath, dest);
     return { fileName, key };
   } finally {
-    // Guarantee the staged temp is gone on every path: failure and the EXDEV
-    // fallback. On success it was already moved, so this rm is a no-op (force
-    // ignores ENOENT).
     await fs.promises.rm(stagedPath, { force: true }).catch(() => {});
   }
 }
 
-// Removes stored document bytes for the given files from the local uploads
-// directory (best-effort per file).
 export async function deleteDocuments(
   files: { url?: string }[],
   { uploadsDir }: { uploadsDir: string }
@@ -98,12 +89,6 @@ export async function deleteDocuments(
   );
 }
 
-// Resolve `relativePath` against `baseDir`, returning the absolute path only if
-// it stays strictly inside `baseDir`; otherwise undefined. `path.relative` (not
-// `startsWith`) rejects both `..` traversal and sibling dirs like `<baseDir>-x`
-// that a bare prefix check would wrongly accept. Passing an already-absolute
-// second arg is fine (path.resolve keeps it), so this also works as a boolean
-// predicate on a pre-resolved path.
 function resolveWithinDir(
   baseDir: string,
   relativePath: string
@@ -117,8 +102,6 @@ function resolveWithinDir(
   return target;
 }
 
-// Resolves a readable stream for a stored document from the local uploads
-// directory. Throws a 404 ServiceError when the document cannot be found.
 export async function getDocumentStream(
   url: string,
   { uploadsDir }: { uploadsDir: string }
@@ -198,8 +181,6 @@ export function streamToFile(
   });
 }
 
-// Builds the storage key/filename for an uploaded document:
-// "<orgName>-<orgId>/<folder>/<name>-<suffix>.<ext>".
 export function buildStorageKey({
   realmName,
   realmId,
@@ -241,10 +222,6 @@ async function _discardStagedFile(filePath: string) {
   }
 }
 
-// Disk-staging multer middleware: writes the upload to a staging area under
-// `uploadsDir` with a randomized, mimetype-validated filename. The caller then
-// moves the staged file to its final local path. Bounded memory regardless of
-// file size.
 export function stageUploadMiddleware({
   uploadsDir,
   maxSize = UPLOAD_MAX_SIZE
@@ -271,8 +248,6 @@ export function stageUploadMiddleware({
     }
   });
 
-  // multer ships its own @types/express (v5); cast to a plain callable so the
-  // middleware composes with the project's express v4 router.
   const upload = multer({
     storage,
     limits: { fileSize: maxSize },

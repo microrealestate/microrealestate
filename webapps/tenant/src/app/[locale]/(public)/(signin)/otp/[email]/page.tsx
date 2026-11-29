@@ -6,7 +6,7 @@ import {
   InputOTPGroup,
   InputOTPSlot
 } from '@microrealestate/commonui/components/ui/input-otp';
-import { toast } from '@microrealestate/commonui/components/ui/sonner';
+import { RotateCwIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { use, useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
@@ -23,12 +23,12 @@ export default function OTP(props: {
   const router = useRouter();
   const [loading, setLoading] = useState<boolean>(false);
   const [otpValue, setOtpValue] = useState<string>('');
+  const [invalid, setInvalid] = useState<boolean>(false);
   const email = decodeURIComponent(params.email);
 
   async function onSubmit(otp: string) {
     try {
       setLoading(true);
-      await new Promise((res) => setTimeout(res, 1000));
       const response = await apiClient.get(
         `/api/v2/authenticator/tenant/signedin?otp=${otp}`
       );
@@ -39,62 +39,84 @@ export default function OTP(props: {
       console.error(error);
     }
     setOtpValue('');
-    toast.error(t('The code entered is not valid.'));
+    setInvalid(true);
     setLoading(false);
   }
 
+  function handleChange(value: string) {
+    setOtpValue(value);
+    setInvalid(false);
+  }
+
   return (
-    <>
-      <div className="space-y-10 text-secondary-foreground">
-        <div className="md:max-w-md w-full m-auto space-y-10 px-4">
-          <div className="text-2xl md:text-4xl font-medium text-center space-y-4">
-            <div>{t('Enter the code sent to')}</div>
-            <div className="text-xl font-medium">{email}</div>
-          </div>
-          <InputOTP
-            value={otpValue}
-            maxLength={6}
-            autoFocus
-            onComplete={onSubmit}
-            onKeyDown={() => toast.dismiss()}
-            onChange={setOtpValue}
-            disabled={loading}
-            data-cy="otp-form"
-          >
-            <InputOTPGroup className="justify-center w-full">
-              {Array(6)
-                .fill(0)
-                .map((_, index) => (
-                  <InputOTPSlot
-                    // biome-ignore lint/suspicious/noArrayIndexKey: order not going to change
-                    key={`slot-${index}`}
-                    index={index}
-                    className="bg-card border-card-foreground/30 size-16 text-4xl"
-                  />
-                ))}
-            </InputOTPGroup>
-          </InputOTP>
-          <div className="space-y-2">
-            <p>
-              {t('This code expires shortly, so please check your email soon.')}
-            </p>
-            <p>
-              {t("If you haven't received the email, check your spam folder.")}
-            </p>
-          </div>
+    <div className="p-5 w-full mx-auto space-y-6 md:p-0 md:max-w-sm">
+      <div className="space-y-2 pb-5">
+        <div className="text-2xl font-medium text-secondary-foreground">
+          {t('Check your email')}
         </div>
+        <p className="wrap-break-word text-muted-foreground">
+          {t.rich(
+            'Enter the 6-digit code we sent to <strong>{email}</strong>.',
+            {
+              email,
+              strong: (chunks) => (
+                <span className="font-medium text-foreground">{chunks}</span>
+              )
+            }
+          )}
+        </p>
       </div>
-      <div className="absolute bottom-10 text-center text-muted-foreground w-full">
-        <Button
-          variant="link"
-          className="mt-2 w-full"
-          disabled={loading}
-          data-cy="otp-back"
-          onClick={() => router.replace('/signin')}
-        >
-          {t('Back to Sign in page')}
-        </Button>
+      <InputOTP
+        value={otpValue}
+        maxLength={6}
+        autoFocus
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        pattern="^\d+$"
+        onComplete={onSubmit}
+        onChange={handleChange}
+        disabled={loading}
+      >
+        <InputOTPGroup>
+          {Array(6)
+            .fill(0)
+            .map((_, index) => (
+              <InputOTPSlot
+                // biome-ignore lint/suspicious/noArrayIndexKey: order not going to change
+                key={`slot-${index}`}
+                index={index}
+                className="bg-card size-12 text-2xl"
+              />
+            ))}
+        </InputOTPGroup>
+      </InputOTP>
+      <div aria-live="polite" className="text-sm">
+        {loading ? (
+          <p className="flex items-center gap-2 text-muted-foreground">
+            <RotateCwIcon className="size-4 animate-spin" />
+            {t('Checking the code...')}
+          </p>
+        ) : null}
+        {invalid ? (
+          <p role="alert" className="text-destructive">
+            {t('This code is not valid or has expired.')}
+          </p>
+        ) : null}
       </div>
-    </>
+      <div className="space-y-2 text-sm text-muted-foreground">
+        <p>{t('The code is valid for 5 minutes.')}</p>
+        <p>{t('No email? Check your spam folder.')}</p>
+      </div>
+      <Button
+        variant="link"
+        className="h-auto p-0 whitespace-normal text-left"
+        disabled={loading}
+        onClick={() =>
+          router.replace(`/signin?email=${encodeURIComponent(email)}`)
+        }
+      >
+        {t('Get a new code')}
+      </Button>
+    </div>
   );
 }

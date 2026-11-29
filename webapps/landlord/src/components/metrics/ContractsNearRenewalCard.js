@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { LuRefreshCw } from 'react-icons/lu';
 import { useRouter } from '@/i18n/navigation';
 import { fetchContractsNearRenewal, QueryKeys } from '../../utils/restcalls';
-import { DashboardCard } from '../dashboard/DashboardCard';
+import { DashboardCard, DashboardCardEmpty } from '../dashboard/DashboardCard';
 
 function ContractsNearRenewalCard({ daysThreshold = 90 }) {
   const t = useTranslations('common');
@@ -29,20 +29,28 @@ function ContractsNearRenewalCard({ daysThreshold = 90 }) {
     router.push(`/tenants/${tenant._id}`);
   };
 
-  if (!isLoading && (!data || data.length === 0)) {
-    return null;
-  }
-
   return (
     <DashboardCard
       Icon={LuRefreshCw}
       title={t('Contracts near renewal')}
-      description={t('Days remaining before contract end')}
+      description={
+        data?.length ? t('Days remaining before contract end') : null
+      }
       loading={isLoading}
-      renderContent={() =>
-        error ? (
-          '-'
-        ) : (
+      renderContent={() => {
+        if (error) {
+          return '-';
+        }
+        if (!data?.length) {
+          return (
+            <DashboardCardEmpty>
+              {t('No lease ends in the next {count} days', {
+                count: daysThreshold
+              })}
+            </DashboardCardEmpty>
+          );
+        }
+        return (
           <div className="flex flex-col gap-2 min-h-24 md:min-h-48 max-h-64 md:max-h-96 overflow-y-auto">
             {data.map((tenant) => (
               <div
@@ -64,8 +72,8 @@ function ContractsNearRenewalCard({ daysThreshold = 90 }) {
               </div>
             ))}
           </div>
-        )
-      }
+        );
+      }}
     />
   );
 }

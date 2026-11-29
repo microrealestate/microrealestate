@@ -129,7 +129,6 @@ export default class Service {
       httpInterceptors();
     }
 
-    // Inject requestId in response
     this.expressServer.use((req, res, next) => {
       const requestId = req.headers['request-id'] || uuidv4();
       res.setHeader('request-id', requestId);
@@ -160,11 +159,11 @@ export default class Service {
         baseMeta: {
           service_name: name
         },
-        meta: true, // optional: control whether you want to log the meta data about the request (default to true)
+        meta: true,
         requestWhitelist: ['method', 'url', 'query', 'params'],
         responseWhitelist: ['statusCode'],
-        expressFormat: false, // Use the default Express/morgan request formatting. Enabling this will override any msg if true. Will only output colors with colorize set to true
-        colorize: false // Color the text and status code, using the Express/morgan color palette (text: gray, status: default green, 3XX cyan, 4XX yellow, 5XX red).
+        expressFormat: false,
+        colorize: false
       })
     );
   }
@@ -207,7 +206,6 @@ export default class Service {
     }
     if (this.redisClient) {
       await this.redisClient.connect();
-      // await this.redisClient.monitor();
     }
 
     if (this.exposeHealthCheck) {
@@ -218,7 +216,6 @@ export default class Service {
 
     await this.onStartUp?.(this.expressServer);
 
-    // add error middleware
     this.expressServer.use(Middlewares.errorHandler);
     await this.startService();
   }

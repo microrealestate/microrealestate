@@ -20,7 +20,6 @@ export type RentLineItem = {
   description?: string;
 };
 
-/** Sortable date string YYYY-MM-DDTHH:mm. */
 export type Payment = {
   date: string;
   type: PaymentMethod;

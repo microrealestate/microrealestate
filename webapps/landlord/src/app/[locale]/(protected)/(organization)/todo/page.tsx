@@ -21,7 +21,6 @@ type SetupCard = {
   description: string;
   buttonText: string;
   onClick: () => void;
-  buttonDataCy: string;
 };
 
 export default function Todo() {
@@ -68,8 +67,7 @@ export default function Todo() {
         'Create a reusable contract model that includes the terms and conditions for renting your properties.'
       ),
       buttonText: t('Create a contract'),
-      onClick: handleCreateContract,
-      buttonDataCy: 'shortcutCreateContract'
+      onClick: handleCreateContract
     },
     [TODO_TYPE.SETUP_PROPERTY]: {
       icon: <LuKeyRound className="size-5" />,
@@ -78,8 +76,7 @@ export default function Todo() {
         'Enter the details of your property so it can be listed and made available for renting.'
       ),
       buttonText: t('Add a property'),
-      onClick: handleAddProperty,
-      buttonDataCy: 'shortcutAddProperty'
+      onClick: handleAddProperty
     },
     [TODO_TYPE.SETUP_TENANT]: {
       icon: <LuCircleUser className="size-5" />,
@@ -88,8 +85,7 @@ export default function Todo() {
         "Add your tenant's details to link them to the property and contract model, finalizing the lease setup."
       ),
       buttonText: t('Add a tenant'),
-      onClick: handleAddTenant,
-      buttonDataCy: 'shortcutAddTenant'
+      onClick: handleAddTenant
     },
     [TODO_TYPE.SETUP_EMAIL]: {
       icon: <LuMail className="size-5" />,
@@ -98,8 +94,7 @@ export default function Todo() {
         'Connect your mailbox to send rent notices, receipts and invoices, and to allow password reset and tenant sign-in.'
       ),
       buttonText: t('Configure the email service'),
-      onClick: () => router.push('/settings/email'),
-      buttonDataCy: 'shortcutConfigureEmail'
+      onClick: () => router.push('/settings/email')
     }
   };
 
@@ -109,7 +104,6 @@ export default function Todo() {
       description={t(
         'What to do next to keep your rentals and tenant files up to date.'
       )}
-      dataCy="todoPage"
     >
       <section className="space-y-4">
         {(todos ?? []).map(({ type, blocked }) => {
@@ -120,7 +114,6 @@ export default function Todo() {
               icon={card.icon}
               title={card.title}
               description={card.description}
-              dataCy={`todo-${type}`}
             >
               <div className="flex flex-col items-stretch sm:items-end gap-1">
                 <Button
@@ -128,7 +121,6 @@ export default function Todo() {
                   onClick={card.onClick}
                   disabled={blocked}
                   className="w-full sm:w-auto"
-                  data-cy={card.buttonDataCy}
                 >
                   {card.buttonText}
                 </Button>

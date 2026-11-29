@@ -4,7 +4,6 @@ import { type TransportConfig, toLandlordConfig } from '../emailengine';
 import type { LandlordData } from '../emails/shared/landlord';
 import type { Envelope, Sender } from './types';
 
-// What each sender reads off the definition's `data()`
 interface LandlordSenderData {
   landlord: LandlordData;
   tenant: { contacts?: { email?: string }[] };
@@ -21,7 +20,6 @@ export function envelopeFor(sender: Sender, data: unknown): Envelope {
     : appEnvelope(data as AppSenderData);
 }
 
-// There is no app-level SMTP: both senders go through the organization's own
 export function transportFor(_sender: Sender, data: unknown): TransportConfig {
   return landlordTransport(data as { landlord: RealmType });
 }
@@ -77,7 +75,6 @@ function appEnvelope({ email, landlord }: AppSenderData): Envelope {
   };
 }
 
-// The organization's own SMTP, read off the landlord `data()` already loaded
 function landlordTransport(data: { landlord: RealmType }): TransportConfig {
   const smtp = data.landlord.thirdParties?.smtp;
   if (!smtp?.server) {

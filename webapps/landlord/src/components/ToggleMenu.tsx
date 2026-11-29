@@ -12,7 +12,6 @@ type ToggleMenuProps<T extends ToggleMenuOption> = {
   options: T[];
   selectedIds?: string[];
   onChange: (selectedOptions: T[]) => void;
-  dataCy?: string;
   children: ReactNode;
 };
 
@@ -20,7 +19,6 @@ export default function ToggleMenu<T extends ToggleMenuOption>({
   options,
   selectedIds = [],
   onChange,
-  dataCy,
   children
 }: ToggleMenuProps<T>) {
   const selectedOptions = useMemo(() => {
@@ -46,16 +44,14 @@ export default function ToggleMenu<T extends ToggleMenuOption>({
 
   return (
     <Popover>
-      <PopoverTrigger asChild data-cy={dataCy}>
-        {children}
-      </PopoverTrigger>
+      <PopoverTrigger asChild>{children}</PopoverTrigger>
       <PopoverContent align="start" className="p-1 m-0">
         <ul>
           {options.map((option) => (
             <li key={option.id}>
               <label
                 htmlFor={`toggle-${option.id}`}
-                className="flex items-center gap-3 py-2 px-2 rounded-md hover:bg-primary/10 cursor-pointer"
+                className="flex items-center gap-3 p-2 rounded-md hover:bg-accent hover:text-accent-foreground cursor-pointer"
               >
                 <Checkbox
                   id={`toggle-${option.id}`}

@@ -25,13 +25,9 @@ export type DemoProperty = {
 };
 
 export type SettlementProfile =
-  // every term settled, current one included
   | 'up-to-date'
-  // current term half paid
   | 'partial-current'
-  // current term unsettled
   | 'late-one'
-  // current and previous term unsettled, the one before half paid
   | 'late-two';
 
 export type DemoTenant = {
@@ -50,15 +46,10 @@ export type DemoTenant = {
   contacts: { name: string; email: string; phone1: string }[];
   isVat: boolean;
   vatRatio: number;
-  // feeds the {{lease.deposit}} merge field
   expectedSecurityDeposit: number;
-  // the deposit is recorded as settled
   depositPaid: boolean;
-  // months before today the lease started
   beginMonthsAgo: number;
-  // months after today the lease ends
   endMonthsAhead: number;
-  // property names, matched against the dataset properties
   properties: { name: string; expense: number }[];
   settlement: SettlementProfile;
 };

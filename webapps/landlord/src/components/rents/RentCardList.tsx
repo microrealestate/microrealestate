@@ -4,6 +4,7 @@ import { LuChevronRight } from 'react-icons/lu';
 import { useMultiSelectionContext } from '../MultiSelection';
 import {
   LeftToPay,
+  RentDueDate,
   RentEmailSummary,
   RentProgress,
   RentStatusBadge,
@@ -16,7 +17,8 @@ import type { RentTableViewProps } from './types';
 export default function RentCardList({
   rents,
   canSelect,
-  onDetails
+  onDetails,
+  pagePeriod
 }: RentTableViewProps) {
   const propertySummary = useRentPropertySummary();
   const { selected } = useMultiSelectionContext();
@@ -30,7 +32,7 @@ export default function RentCardList({
           <Card
             key={key}
             className={cn(
-              'flex items-start gap-3 p-3 cursor-pointer transition-colors hover:bg-muted/50 active:bg-muted',
+              'flex items-start gap-3 p-3 cursor-pointer transition-colors hover:bg-accent hover:text-accent-foreground active:bg-accent',
               isSelected && 'border-primary bg-primary/5'
             )}
             onClick={() => onDetails(rent)}
@@ -57,9 +59,18 @@ export default function RentCardList({
                 </div>
                 <RentEmailSummary rent={rent} />
               </div>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <LeftToPay rent={rent} className="text-base" />
-                <RentStatusBadge rent={rent} />
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <LeftToPay rent={rent} className="text-base" />
+                  <span className="shrink-0">
+                    <RentStatusBadge rent={rent} />
+                  </span>
+                </div>
+                <RentDueDate
+                  rent={rent}
+                  pagePeriod={pagePeriod}
+                  className="text-sm"
+                />
               </div>
               <RentProgress rent={rent} className="h-1" />
             </div>

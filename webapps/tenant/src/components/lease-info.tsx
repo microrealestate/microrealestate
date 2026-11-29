@@ -30,10 +30,7 @@ export function LeaseInfo({ lease }: LeaseInfoProps) {
   const propertiesText = properties.map((p) => p.name).join(', ');
 
   return (
-    <div
-      className="flex flex-col sm:flex-row gap-1 text-muted-foreground wrap-break-words"
-      data-cy="lease-info"
-    >
+    <div className="flex flex-col sm:flex-row gap-1 text-muted-foreground wrap-break-word">
       <div className="flex items-center gap-1.5 text-foreground font-medium">
         <span
           className={cn(
@@ -50,7 +47,7 @@ export function LeaseInfo({ lease }: LeaseInfoProps) {
       {begin && (
         <div>
           {end
-            ? t('{startDate} – {endDate}', {
+            ? t('{startDate} - {endDate}', {
                 startDate: begin.toLocaleDateString(locale),
                 endDate: end.toLocaleDateString(locale)
               })
