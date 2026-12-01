@@ -11,8 +11,6 @@ import { DashboardCard, DashboardCardEmpty } from '../dashboard/DashboardCard';
 import NumberFormat from '../NumberFormat';
 
 /**
- * The rent collected and left to collect on the rents due in the current
- * period of `unit`
  * @param {{ unit: import('@microrealestate/shared').PeriodUnit }} props
  */
 function MonthRevenuesCard({ unit }) {

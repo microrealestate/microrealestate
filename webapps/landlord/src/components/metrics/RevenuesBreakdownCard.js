@@ -86,7 +86,6 @@ function chartWindow(unit) {
 }
 
 /**
- * The rents due in each period of `unit`, over the window of `chartWindow`
  * @param {{ unit: import('@microrealestate/shared').PeriodUnit }} props
  */
 function revenuesBreakdownCard({ unit }) {

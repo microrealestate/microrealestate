@@ -13,8 +13,6 @@ import { DashboardCard, DashboardCardEmpty } from '../dashboard/DashboardCard';
 import NumberFormat from '../NumberFormat';
 
 /**
- * The tenants who owe the most on the rents due in the current period of
- * `unit`
  * @param {{ unit: import('@microrealestate/shared').PeriodUnit }} props
  */
 function TopUnpaidCard({ unit }) {

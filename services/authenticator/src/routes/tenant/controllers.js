@@ -25,13 +25,30 @@ const OTP_REQUESTS_WINDOW_SECONDS = 60 * 60;
 const otpKey = (email) => `otp:${email}`;
 const otpAttemptsKey = (email) => `otp-attempts:${email}`;
 const otpRequestsKey = (email) => `otp-requests:${email}`;
+const sessionKey = (sessionToken) => `session:${sessionToken}`;
 
 /**
- * Increments a counter and starts its expiry window on the first hit, so the
- * window is fixed rather than sliding with every new hit.
+ * @param {import('express').Request} req
+ * @param {string} secret
+ * @returns {string | null}
+ */
+function verifiedSessionToken(req, secret) {
+  const sessionToken = req.cookies.sessionToken;
+  if (typeof sessionToken !== 'string' || !sessionToken) {
+    return null;
+  }
+  try {
+    jwt.verify(sessionToken, secret);
+    return sessionToken;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * @param {string} key
- * @param {number} seconds length of the window
- * @returns {Promise<number>} the count including this hit
+ * @param {number} seconds
+ * @returns {Promise<number>}
  */
 async function countWithExpiry(key, seconds) {
   const redis = Service.getInstance().redisClient;
@@ -43,8 +60,6 @@ async function countWithExpiry(key, seconds) {
 }
 
 /**
- * Compares two codes in constant time so response timing does not reveal how
- * many leading digits of a guess are right.
  * @param {string} expected
  * @param {string} received
  * @returns {boolean}
@@ -56,7 +71,6 @@ function sameCode(expected, received) {
 }
 
 /**
- * Reads the `key=value;key=value` record written by signIn.
  * @param {string} rawPayload
  * @returns {Record<string, string>}
  */
@@ -74,7 +88,7 @@ export const signIn = Middlewares.asyncWrapper(async (req, res) => {
   const { ACCESS_TOKEN_SECRET, EMAILER_URL } =
     Service.getInstance().envConfig.getValues();
   let { email } = req.body;
-  email = email?.trim().toLowerCase();
+  email = typeof email === 'string' ? email.trim().toLowerCase() : '';
   if (!email) {
     logger.error('missing email field');
     throw new ServiceError('missing fields', 422);
@@ -145,14 +159,13 @@ export const signIn = Middlewares.asyncWrapper(async (req, res) => {
 });
 
 export const signOut = Middlewares.asyncWrapper(async (req, res) => {
+  const { ACCESS_TOKEN_SECRET } = Service.getInstance().envConfig.getValues();
   const cookieAttrs = Cookies.getTokenCookieAttributes(req);
-  const sessionToken = req.cookies.sessionToken;
+  const sessionToken = verifiedSessionToken(req, ACCESS_TOKEN_SECRET);
   logger.debug('remove a session token');
-  if (!sessionToken) {
-    return res.sendStatus(204);
+  if (sessionToken) {
+    await Service.getInstance().redisClient.del(sessionKey(sessionToken));
   }
-
-  await Service.getInstance().redisClient.del(sessionToken);
   res.clearCookie('sessionToken', cookieAttrs);
   res.sendStatus(204);
 });
@@ -196,7 +209,7 @@ export const signedIn = Middlewares.asyncWrapper(async (req, res) => {
     throw new ServiceError('invalid otp', 401);
   }
 
-  if (!(await redis.getDel(otpKey(email)))) {
+  if ((await redis.del(otpKey(email))) === 0) {
     throw new ServiceError(
       'email not found for the given otp. Code already used',
       401
@@ -226,7 +239,7 @@ export const signedIn = Middlewares.asyncWrapper(async (req, res) => {
       expiresIn: sessionSeconds
     }
   );
-  await redis.set(sessionToken, payload.email, {
+  await redis.set(sessionKey(sessionToken), payload.email, {
     expiration: { type: 'EX', value: sessionSeconds }
   });
   res.cookie('sessionToken', sessionToken, {
@@ -252,25 +265,20 @@ function tenantDisplayName(tenants, email) {
 
 export const getSession = Middlewares.asyncWrapper(async (req, res) => {
   const { ACCESS_TOKEN_SECRET } = Service.getInstance().envConfig.getValues();
-  const sessionToken = req.cookies.sessionToken;
+  const sessionToken = verifiedSessionToken(req, ACCESS_TOKEN_SECRET);
   if (!sessionToken) {
     throw new ServiceError('invalid token', 401);
   }
 
-  const email = await Service.getInstance().redisClient.get(sessionToken);
+  const email = await Service.getInstance().redisClient.get(
+    sessionKey(sessionToken)
+  );
   if (!email) {
     logger.error('email not found for the given session token');
     throw new ServiceError('invalid token', 401);
   }
 
-  let decoded;
-  try {
-    decoded = jwt.verify(sessionToken, ACCESS_TOKEN_SECRET);
-  } catch (error) {
-    await Service.getInstance().redisClient.del(sessionToken);
-    throw new ServiceError(error, 401);
-  }
-  const name = decoded?.tenant?.name;
+  const name = jwt.decode(sessionToken)?.tenant?.name;
 
   return res.json(name ? { email, name } : { email });
 });
