@@ -86,7 +86,6 @@ function chartWindow(unit) {
 }
 
 /**
- * The rents due in each period of `unit`, over the window of `chartWindow`
  * @param {{ unit: import('@microrealestate/shared').PeriodUnit }} props
  */
 function revenuesBreakdownCard({ unit }) {
@@ -234,7 +233,8 @@ function revenuesBreakdownCard({ unit }) {
   }, [data, chartWidth, yAxisWidth, xAxisPadding, formatNumber, labelFontSize]);
 
   const handleClick = (dataKey) => (data) => {
-    const statuses = dataKey === 'paid' ? 'partiallypaid,paid' : 'notpaid';
+    const statuses =
+      dataKey === 'paid' ? 'partiallypaid,paid' : 'notpaid,upcoming';
     const bar = bucketBounds(moment(data.period, 'YYYY-MM-DD'), shownUnit);
     router.push(
       `/rents?unit=${shownUnit}&from=${bar.from.format('YYYY-MM-DD')}&to=${bar.to.format('YYYY-MM-DD')}&filter.statuses=${statuses}`

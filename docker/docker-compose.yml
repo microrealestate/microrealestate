@@ -217,9 +217,9 @@ services:
       LOGGER_LEVEL: info
       PORT: 8400
       MONGO_URL: ${MONGO_URL:-mongodb://mongo/mredb}
-      ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:-access_token_secret}
-      CIPHER_KEY: ${CIPHER_KEY:-cipher_key}
-      CIPHER_IV_KEY: ${CIPHER_IV_KEY:-cipher_iv_key}
+      ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:?ACCESS_TOKEN_SECRET is required}
+      CIPHER_KEY: ${CIPHER_KEY:?CIPHER_KEY is required}
+      CIPHER_IV_KEY: ${CIPHER_IV_KEY:?CIPHER_IV_KEY is required}
       PDFGENERATOR_URL: http://pdfgenerator:8300/pdfgenerator
       SMTP_ALLOWED_PORTS: ${SMTP_ALLOWED_PORTS:-}
     expose:
@@ -254,9 +254,9 @@ services:
       MONGO_URL: ${MONGO_URL:-mongodb://mongo:27017/mredb}
       EMAILER_URL: http://emailer:8400/emailer
       PDFGENERATOR_URL: http://pdfgenerator:8300/pdfgenerator
-      ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:-access_token_secret}
-      CIPHER_KEY: ${CIPHER_KEY:-cipher_key}
-      CIPHER_IV_KEY: ${CIPHER_IV_KEY:-cipher_iv_key}
+      ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:?ACCESS_TOKEN_SECRET is required}
+      CIPHER_KEY: ${CIPHER_KEY:?CIPHER_KEY is required}
+      CIPHER_IV_KEY: ${CIPHER_IV_KEY:?CIPHER_IV_KEY is required}
     expose:
       - '8200'
     depends_on:

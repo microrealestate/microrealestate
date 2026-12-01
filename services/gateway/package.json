@@ -17,7 +17,7 @@
     "express": "catalog:",
     "express-rate-limit": "8.7.1",
     "express-slow-down": "3.1.1",
-    "http-proxy-middleware": "4.2.0",
+    "http-proxy-middleware": "4.2.2",
     "tsx": "catalog:"
   },
   "devDependencies": {
