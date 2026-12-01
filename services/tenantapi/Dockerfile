@@ -7,11 +7,11 @@
 #   Command: yarn run generate:dockerfiles
 # -----------------------------------------------------------------------------
 
-FROM node:25.9.0-alpine3.23 AS base
+FROM node:26.14.0-alpine3.25 AS base
 RUN apk upgrade --no-cache --available
 ENV COREPACK_HOME=/usr/local/corepack
 RUN npm install -g --force corepack \
-    && corepack install -g yarn@4.12.0 \
+    && corepack install -g yarn@4.19.0 \
     && chmod -R a+rX "$COREPACK_HOME"
 
 FROM base AS install

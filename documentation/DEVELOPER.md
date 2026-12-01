@@ -19,7 +19,7 @@
 
 - [Docker and Compose installed](https://docs.docker.com/compose/install/)
 - [Run the Docker daemon as a non-root user](https://docs.docker.com/engine/security/rootless)
-- [Node.js version 25.x installed](https://nodejs.org/en/download/package-manager)
+- [Node.js version 26.x installed](https://nodejs.org/en/download/package-manager)
 - [git installed](https://git-scm.com/downloads)
 
 ### Clone the GitHub repository

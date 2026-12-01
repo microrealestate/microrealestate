@@ -27,7 +27,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: '25'
+          node-version: '26'
 
       - name: Enable Corepack
         run: corepack enable
@@ -70,7 +70,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: '25'
+          node-version: '26'
 
       - name: Enable Corepack
         run: corepack enable
