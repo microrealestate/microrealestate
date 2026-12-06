@@ -4,6 +4,7 @@ import {
   Collections,
   DateFormat,
   Format,
+  formatError,
   logger,
   Middlewares,
   ServiceError,
@@ -214,6 +215,18 @@ async function _getTemplateValues(organization, tenantId, leaseId) {
   return templateValues;
 }
 
+const TERM_PATTERN = /^\d{4}(\d{2}){0,3}$/;
+
+function validatePdfParams(req, res, next) {
+  if (
+    !pdf.isDocumentId(req.params.document) ||
+    !TERM_PATTERN.test(req.params.term)
+  ) {
+    return res.sendStatus(404);
+  }
+  return next();
+}
+
 async function verifyReceiptAccess(req, res, next) {
   if (req.user.type === 'landlord') {
     return next();
@@ -360,15 +373,19 @@ export default function () {
   documentsApi.get(
     '/:document/:id/:term',
     Middlewares.onlyCallers(['landlord', 'tenant']),
+    validatePdfParams,
     Middlewares.asyncWrapper(verifyReceiptAccess),
     Middlewares.asyncWrapper(async (req, res) => {
       try {
         logger.debug(`generate pdf file for ${JSON.stringify(req.params)}`);
-        const pdfFile = await pdf.generate(req.params.document, {
-          ...req.params,
-          realmId: req.realm?._id
-        });
-        return res.download(pdfFile, (err) => {
+        const { file: pdfFile, downloadName } = await pdf.generate(
+          req.params.document,
+          {
+            ...req.params,
+            realmId: req.realm?._id
+          }
+        );
+        return res.download(pdfFile, downloadName, (err) => {
           if (err) {
             logger.error(`error sending pdf file ${pdfFile}`);
             logger.error(err);
@@ -376,7 +393,8 @@ export default function () {
           fs.remove(pdfFile).catch(() => {});
         });
       } catch (error) {
-        throw new ServiceError(error, 404);
+        logger.error(formatError(error));
+        throw new ServiceError('document not found', 404);
       }
     })
   );

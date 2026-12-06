@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { formatError, logger } from '@microrealestate/common';
@@ -13,6 +14,25 @@ import * as PdfEngine from './engine/chromeheadless';
 import templateFunctions from './utils/templatefunctions';
 
 const mutex = new Mutex();
+
+const DOCUMENT_IDS = Object.freeze([
+  'receipt',
+  'rentnotice',
+  'rentnotice_reminder',
+  'rentnotice_last_reminder'
+]);
+
+export function isDocumentId(documentId) {
+  return DOCUMENT_IDS.includes(documentId);
+}
+
+function toDownloadName(name) {
+  const safeName = String(name || '')
+    .replace(/[^\p{L}\p{N} ._-]+/gu, '_')
+    .replace(/^[ ._]+/, '')
+    .slice(0, 120);
+  return `${safeName || 'document'}.pdf`;
+}
 
 const settings = {
   'view engine': ejs.renderFile,
@@ -48,15 +68,11 @@ export async function exit() {
 }
 
 export async function generate(documentId, params) {
-  const templateFile = path.join(TEMPLATES_DIRECTORY, `${documentId}.ejs`);
-  if (!fs.existsSync(templateFile)) {
-    logger.error(
-      `cannot generate file for a not existing template ${templateFile}`
-    );
-    throw new Error(
-      `cannot generate file for a not existing template ${templateFile}`
-    );
+  if (!isDocumentId(documentId)) {
+    throw new Error('unknown document');
   }
+
+  const templateFile = path.join(TEMPLATES_DIRECTORY, `${documentId}.ejs`);
 
   return await mutex.runExclusive(async () => {
     const data = await dataPicker(documentId, params);
@@ -72,10 +88,11 @@ export async function generate(documentId, params) {
       { root: TEMPLATES_DIRECTORY }
     );
 
-    return await settings['pdf engine'].generate(
+    const file = await settings['pdf engine'].generate(
       documentId,
       html,
-      data.fileName
+      randomUUID()
     );
+    return { file, downloadName: toDownloadName(data.fileName) };
   });
 }
