@@ -7,8 +7,13 @@ import {
   Service,
   ServiceError
 } from '@microrealestate/common';
-import type { API, Member, RealmType } from '@microrealestate/shared';
-import { isPeriodUnit } from '@microrealestate/shared';
+import {
+  type API,
+  isPeriodUnit,
+  type Member,
+  type RealmType,
+  sameSmtpDestination
+} from '@microrealestate/shared';
 import axios from 'axios';
 import * as WebServer from './webserver';
 
@@ -250,6 +255,8 @@ export const update: Middlewares.AsyncRequestHandler<
       throw new ServiceError('missing fields', 422);
     }
     smtpPassword = Crypto.encrypt(smtp.password);
+  } else if (smtp && !sameSmtpDestination(smtp, previous.thirdParties?.smtp)) {
+    smtpPassword = undefined;
   }
 
   const updatedRealm = {

@@ -5,6 +5,7 @@ import { SwitchField } from '@microrealestate/commonui/components/formfields/Swi
 import { TextField } from '@microrealestate/commonui/components/formfields/TextField';
 import { Button } from '@microrealestate/commonui/components/ui/button';
 import { toast } from '@microrealestate/commonui/components/ui/sonner';
+import { sameSmtpDestination } from '@microrealestate/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Form, Formik, validateYupSchema, yupToFormErrors } from 'formik';
 import { useTranslations } from 'next-intl';
@@ -19,6 +20,15 @@ import {
 import { mergeOrganization, updateStoreOrganization } from './utils';
 
 const DEFAULT_PORTS = { none: 25, starttls: 587, tls: 465 };
+
+function _smtpDestination(values) {
+  return {
+    server: values.smtp_server,
+    port: values.smtp_port,
+    encryption: values.smtp_encryption,
+    username: values.smtp_username
+  };
+}
 
 const validationSchema = Yup.object().shape({
   smtp_server: Yup.string(),
@@ -40,10 +50,27 @@ const validationSchema = Yup.object().shape({
     is: (server, auth) => !!server && auth,
     then: Yup.string().required()
   }),
-  smtp_password: Yup.string().when(['smtp_server', 'smtp_authentication'], {
-    is: (server, auth) => !!server && auth,
-    then: Yup.string().required()
-  }),
+  smtp_password: Yup.string()
+    .when(['smtp_server', 'smtp_authentication'], {
+      is: (server, auth) => !!server && auth,
+      then: Yup.string().required()
+    })
+    .test(
+      'same-smtp-destination',
+      'Enter the password again for this server or account',
+      function (password) {
+        const initialValues = this.options.context;
+        return (
+          !this.parent.smtp_authentication ||
+          !initialValues.smtp_password ||
+          password !== initialValues.smtp_password ||
+          sameSmtpDestination(
+            _smtpDestination(this.parent),
+            _smtpDestination(initialValues)
+          )
+        );
+      }
+    ),
 
   fromEmail: Yup.string()
     .email()
@@ -181,14 +208,17 @@ export default function EmailServiceForm({ organization }) {
     [t, mutateAsync, store, organization, initialValues.smtp_password]
   );
 
-  const handleFormValidation = useCallback((value) => {
-    try {
-      validateYupSchema(value, validationSchema, true, value);
-    } catch (err) {
-      return yupToFormErrors(err);
-    }
-    return {};
-  }, []);
+  const handleFormValidation = useCallback(
+    (value) => {
+      try {
+        validateYupSchema(value, validationSchema, true, initialValues);
+      } catch (err) {
+        return yupToFormErrors(err);
+      }
+      return {};
+    },
+    [initialValues]
+  );
 
   return (
     <Formik

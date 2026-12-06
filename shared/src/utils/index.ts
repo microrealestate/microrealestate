@@ -8,4 +8,5 @@ export * from './period';
 export * from './property';
 export * from './realm';
 export * from './release';
+export * from './smtpdestination';
 export * from './version';

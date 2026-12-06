@@ -10,7 +10,8 @@ import {
 import {
   type API,
   type EmailName,
-  INTERNAL_KEY_PURPOSES
+  INTERNAL_KEY_PURPOSES,
+  sameSmtpDestination
 } from '@microrealestate/shared';
 import express from 'express';
 import locale from 'locale';
@@ -137,24 +138,25 @@ export default function routes() {
   > = async (req, res) => {
     const stored = req.realm?.thirdParties?.smtp;
     const input = req.body?.smtp;
-    const sameDestination =
-      (input?.server ?? stored?.server) === stored?.server &&
-      (input?.username ?? stored?.username) === stored?.username;
-    const config = input
-      ? {
-          server: input.server ?? stored?.server,
-          port: input.port ?? stored?.port,
-          encryption: input.encryption ?? stored?.encryption,
-          authentication: input.authentication ?? stored?.authentication,
-          username: input.username ?? stored?.username,
-          password:
-            input.passwordUpdated && typeof input.password === 'string'
-              ? Crypto.encrypt(input.password)
-              : sameDestination
-                ? stored?.password
-                : undefined
-        }
-      : stored;
+    let config = stored;
+    if (input) {
+      const destination = {
+        server: input.server ?? stored?.server,
+        port: input.port ?? stored?.port,
+        encryption: input.encryption ?? stored?.encryption,
+        username: input.username ?? stored?.username
+      };
+      config = {
+        ...destination,
+        authentication: input.authentication ?? stored?.authentication,
+        password:
+          input.passwordUpdated && typeof input.password === 'string'
+            ? Crypto.encrypt(input.password)
+            : sameSmtpDestination(destination, stored)
+              ? stored?.password
+              : undefined
+      };
+    }
 
     if (!config?.server) {
       throw new ServiceError('the email service has not been configured', 422);
