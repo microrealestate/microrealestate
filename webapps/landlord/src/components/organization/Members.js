@@ -15,7 +15,11 @@ import {
   updateOrganization
 } from '../../utils/restcalls';
 import ConfirmDialog from '../ConfirmDialog';
-import { mergeOrganization, updateStoreOrganization } from './utils';
+import {
+  isOrganizationOwner,
+  mergeOrganization,
+  updateStoreOrganization
+} from './utils';
 
 const SLOTS = ['member1', 'member2'];
 
@@ -31,10 +35,7 @@ export default function Members({ organization }) {
     }
   });
 
-  const isOwner =
-    !!store.user.email &&
-    store.user.email.toLowerCase() ===
-      organization?.member1?.email?.toLowerCase();
+  const isOwner = isOrganizationOwner(store, organization);
 
   const [openRemoveConfirmDialog, setOpenRemoveConfirmDialog] = useState(false);
   const [slotToRemove, setSlotToRemove] = useState(null);

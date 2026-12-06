@@ -18,3 +18,11 @@ export function mergeOrganization(organization = {}, orgPart) {
   };
   return mergedOrg;
 }
+
+export function isOrganizationOwner(store, organization) {
+  const email = store?.user?.email;
+  return (
+    !!email &&
+    email.toLowerCase() === organization?.member1?.email?.toLowerCase()
+  );
+}

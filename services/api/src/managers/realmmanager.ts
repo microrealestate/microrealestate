@@ -42,6 +42,47 @@ function _memberEmail(member?: Member | null): string {
   return _normalizeEmail(member?.email);
 }
 
+function _callerIsOwner(
+  req: Parameters<typeof Middlewares.getCallerEmail>[0],
+  realm: MemberSlots
+): boolean {
+  const callerEmail = _normalizeEmail(Middlewares.getCallerEmail(req));
+  return !!callerEmail && _memberEmail(realm.member1) === callerEmail;
+}
+
+function _sameText(a?: string | null, b?: string | null): boolean {
+  return (a ?? '').trim() === (b ?? '').trim();
+}
+
+type OwnerOnlySettings = Pick<RealmType, 'thirdParties' | 'bankInfo'> & {
+  webServer?: RealmType['webServer'] | null;
+};
+
+function _changesOwnerOnlySettings(
+  previous: OwnerOnlySettings,
+  updated: OwnerOnlySettings,
+  smtpPasswordUpdated: boolean
+): boolean {
+  const next = updated.thirdParties?.smtp;
+  const stored = previous.thirdParties?.smtp;
+  const smtpChanged =
+    smtpPasswordUpdated ||
+    !sameSmtpDestination(next, stored) ||
+    !!next?.authentication !== !!stored?.authentication ||
+    !_sameText(next?.fromEmail, stored?.fromEmail) ||
+    !_sameText(next?.replyToEmail, stored?.replyToEmail);
+
+  const domainChanged =
+    WebServer.reverseProxy() !== 'external' &&
+    !WebServer.sameWebServer(updated.webServer, previous.webServer);
+
+  const bankChanged =
+    !_sameText(updated.bankInfo?.name, previous.bankInfo?.name) ||
+    !_sameText(updated.bankInfo?.iban, previous.bankInfo?.iban);
+
+  return smtpChanged || domainChanged || bankChanged;
+}
+
 async function _resolveMemberAccounts(
   realm: MemberSlots
 ): Promise<Map<string, string>> {
@@ -202,14 +243,12 @@ export const update: Middlewares.AsyncRequestHandler<
       _memberEmail(req.body.member1) !== _memberEmail(previous.member1)) ||
     (req.body.member2 !== undefined &&
       _memberEmail(req.body.member2) !== _memberEmail(previous.member2));
-  if (membersChanged) {
-    const callerEmail = _normalizeEmail(Middlewares.getCallerEmail(req));
-    if (!callerEmail || _memberEmail(previous.member1) !== callerEmail) {
-      throw new ServiceError(
-        'only the organization owner can manage members',
-        403
-      );
-    }
+  const callerIsOwner = _callerIsOwner(req, previous);
+  if (membersChanged && !callerIsOwner) {
+    throw new ServiceError(
+      'only the organization owner can manage members',
+      403
+    );
   }
 
   let webServer =
@@ -271,6 +310,19 @@ export const update: Middlewares.AsyncRequestHandler<
     }),
     ...(webServer !== undefined && { webServer })
   };
+
+  if (
+    !callerIsOwner &&
+    _changesOwnerOnlySettings(previous, updatedRealm, !!smtp?.passwordUpdated)
+  ) {
+    logger.warn(
+      `organization ${previous._id}: a collaborator tried to change the email service, the domain or the bank details`
+    );
+    throw new ServiceError(
+      'only the organization owner can change the email service, the domain or the bank details',
+      403
+    );
+  }
 
   if (webServer && !WebServer.sameWebServer(webServer, previous.webServer)) {
     await WebServer.reloadCaddy(webServer);

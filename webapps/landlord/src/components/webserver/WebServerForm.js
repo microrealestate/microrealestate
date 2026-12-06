@@ -23,6 +23,7 @@ import { BASE_PATH } from '@/utils/basepath';
 import { QueryKeys, updateOrganization } from '../../utils/restcalls';
 import ConfirmDialog from '../ConfirmDialog';
 import {
+  isOrganizationOwner,
   mergeOrganization,
   updateStoreOrganization
 } from '../organization/utils';
@@ -82,6 +83,18 @@ export default function WebServerForm({
   const queryClient = useQueryClient();
   const webServer = organization?.webServer;
   const externalProxy = organization?.reverseProxy === 'external';
+  const isOwner = isOrganizationOwner(store, organization);
+  const editable = !externalProxy && isOwner;
+  let domainDescription = t(
+    'The address used to open the application, as a domain name or an IP address. Emails such as receipts and password resets contain links to this address.'
+  );
+  if (externalProxy) {
+    domainDescription = t(
+      "Set by MRE_URL in the .env file of the server. To change it, edit .env, then run the installer's update."
+    );
+  } else if (!isOwner) {
+    domainDescription = t('Only the organization owner can change the domain');
+  }
   const [isDirty, setIsDirty] = useState(false);
   const [pendingValues, setPendingValues] = useState(null);
 
@@ -194,17 +207,10 @@ export default function WebServerForm({
                 label={t('Domain')}
                 name="domain"
                 readOnly={externalProxy}
-                description={
-                  externalProxy
-                    ? t(
-                        "Set by MRE_URL in the .env file of the server. To change it, edit .env, then run the installer's update."
-                      )
-                    : t(
-                        'The address used to open the application, as a domain name or an IP address. Emails such as receipts and password resets contain links to this address.'
-                      )
-                }
+                disabled={!isOwner}
+                description={domainDescription}
               />
-              {!externalProxy && (
+              {editable && (
                 <>
                   <div className="space-y-2">
                     <SwitchField
@@ -305,7 +311,7 @@ export default function WebServerForm({
                     {domainUrl}
                   </a>
                 )}
-              {!externalProxy && (
+              {editable && (
                 <div className="flex gap-4 pt-2">
                   <SubmitButton
                     label={submitLabel || t('Update')}

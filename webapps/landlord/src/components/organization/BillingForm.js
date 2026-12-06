@@ -11,12 +11,17 @@ import { useCallback, useMemo } from 'react';
 import * as Yup from 'yup';
 import { useStore } from '@/providers/StoreProvider';
 import { QueryKeys, updateOrganization } from '../../utils/restcalls';
-import { mergeOrganization, updateStoreOrganization } from './utils';
+import {
+  isOrganizationOwner,
+  mergeOrganization,
+  updateStoreOrganization
+} from './utils';
 
 export default function BillingForm({ organization }) {
   const store = useStore();
   const t = useTranslations('common');
   const queryClient = useQueryClient();
+  const bankInfoReadOnly = !isOrganizationOwner(store, organization);
   const { mutateAsync, isError } = useMutation({
     mutationFn: updateOrganization,
     onSuccess: (updatedOrganization) => {
@@ -114,8 +119,23 @@ export default function BillingForm({ organization }) {
               {organization?.isCompany && (
                 <TextField label={t('VAT number')} name="vatNumber" />
               )}
-              <TextField label={t('Bank name')} name="bankInfo.name" />
-              <TextField label={t('IBAN')} name="bankInfo.iban" />
+              <TextField
+                label={t('Bank name')}
+                name="bankInfo.name"
+                disabled={bankInfoReadOnly}
+              />
+              <TextField
+                label={t('IBAN')}
+                name="bankInfo.iban"
+                disabled={bankInfoReadOnly}
+                description={
+                  bankInfoReadOnly
+                    ? t(
+                        'Only the organization owner can change the bank details'
+                      )
+                    : undefined
+                }
+              />
             </Section>
             <Section label={t('Contact')}>
               <ContactField />

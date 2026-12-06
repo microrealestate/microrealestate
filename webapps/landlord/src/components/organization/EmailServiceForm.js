@@ -17,7 +17,11 @@ import {
   testSmtpConnection,
   updateOrganization
 } from '../../utils/restcalls';
-import { mergeOrganization, updateStoreOrganization } from './utils';
+import {
+  isOrganizationOwner,
+  mergeOrganization,
+  updateStoreOrganization
+} from './utils';
 
 const DEFAULT_PORTS = { none: 25, starttls: 587, tls: 465 };
 
@@ -90,6 +94,7 @@ export default function EmailServiceForm({ organization }) {
   const t = useTranslations('common');
   const store = useStore();
   const queryClient = useQueryClient();
+  const readOnly = !isOrganizationOwner(store, organization);
   const { mutateAsync, isError } = useMutation({
     mutationFn: updateOrganization,
     onSuccess: (updatedOrganization) => {
@@ -230,17 +235,30 @@ export default function EmailServiceForm({ organization }) {
         return (
           <Form autoComplete="off">
             <div className="space-y-4 pb-10">
-              <TextField label={t('Server')} name="smtp_server" />
+              {readOnly && (
+                <p className="text-sm text-muted-foreground">
+                  {t(
+                    'Only the organization owner can change the email service'
+                  )}
+                </p>
+              )}
+              <TextField
+                label={t('Server')}
+                name="smtp_server"
+                disabled={readOnly}
+              />
               <NumberField
                 label={t('Port')}
                 name="smtp_port"
                 min="1"
                 max="65535"
+                disabled={readOnly}
               />
               <SelectField
                 label={t('Encryption')}
                 name="smtp_encryption"
                 values={encryptionOptions}
+                disabled={readOnly}
                 onChange={({ target: { value } }) => {
                   const port = Number(values.smtp_port);
                   if (!port || [25, 465, 587].includes(port)) {
@@ -251,46 +269,62 @@ export default function EmailServiceForm({ organization }) {
               <SwitchField
                 label={t('Use authentication')}
                 name="smtp_authentication"
+                disabled={readOnly}
               />
               {values?.smtp_authentication ? (
                 <>
-                  <TextField label={t('Username')} name="smtp_username" />
+                  <TextField
+                    label={t('Username')}
+                    name="smtp_username"
+                    disabled={readOnly}
+                  />
                   <TextField
                     label={t('Password')}
                     name="smtp_password"
                     type="password"
+                    disabled={readOnly}
                     showHidePassword={
                       values.smtp_password !== initialValues.smtp_password
                     }
                   />
                 </>
               ) : null}
-              <TextField label={t('From Email')} name="fromEmail" />
-              <TextField label={t('Reply to email')} name="replyToEmail" />
-              <Button
-                type="button"
-                variant="outline"
-                disabled={testSmtp.isPending}
-                onClick={() =>
-                  testSmtp.mutate({
-                    organizationId: organization._id,
-                    smtp: {
-                      server: values.smtp_server,
-                      port: values.smtp_port,
-                      encryption: values.smtp_encryption,
-                      authentication: values.smtp_authentication,
-                      username: values.smtp_username,
-                      password: values.smtp_password,
-                      passwordUpdated:
-                        values.smtp_password !== initialValues.smtp_password
-                    }
-                  })
-                }
-              >
-                {t('Test connection')}
-              </Button>
+              <TextField
+                label={t('From Email')}
+                name="fromEmail"
+                disabled={readOnly}
+              />
+              <TextField
+                label={t('Reply to email')}
+                name="replyToEmail"
+                disabled={readOnly}
+              />
+              {!readOnly && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={testSmtp.isPending}
+                  onClick={() =>
+                    testSmtp.mutate({
+                      organizationId: organization._id,
+                      smtp: {
+                        server: values.smtp_server,
+                        port: values.smtp_port,
+                        encryption: values.smtp_encryption,
+                        authentication: values.smtp_authentication,
+                        username: values.smtp_username,
+                        password: values.smtp_password,
+                        passwordUpdated:
+                          values.smtp_password !== initialValues.smtp_password
+                      }
+                    })
+                  }
+                >
+                  {t('Test connection')}
+                </Button>
+              )}
             </div>
-            <SubmitButton label={t('Save')} />
+            {!readOnly && <SubmitButton label={t('Save')} />}
           </Form>
         );
       }}

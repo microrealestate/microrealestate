@@ -6,6 +6,7 @@ import {
 } from '@microrealestate/commonui/components/ui/card';
 import { useTranslations } from 'next-intl';
 import Members from '@/components/organization/Members';
+import { isOrganizationOwner } from '@/components/organization/utils';
 import Page from '@/components/Page';
 import useOrganization from '@/hooks/useOrganization';
 import { useStore } from '@/providers/StoreProvider';
@@ -15,10 +16,7 @@ function AccessSettings() {
   const store = useStore();
   const { data: organization, isLoading } = useOrganization();
 
-  const isOwner =
-    !!store.user.email &&
-    store.user.email.toLowerCase() ===
-      organization?.member1?.email?.toLowerCase();
+  const isOwner = isOrganizationOwner(store, organization);
 
   return (
     <Page
