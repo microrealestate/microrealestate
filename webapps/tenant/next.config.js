@@ -9,5 +9,6 @@ module.exports = withNextIntl({
     externalDir: true
   },
   basePath: '/tenant',
+  images: { unoptimized: true },
   productionBrowserSourceMaps: true
 });

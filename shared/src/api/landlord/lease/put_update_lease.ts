@@ -5,7 +5,7 @@ import type {
 } from '../../../entities/lease';
 import type { LeaseData } from './types';
 
-export type RequestParams = Record<string, never>;
+export type RequestParams = { id: string };
 export type RequestBody = {
   _id: string;
   name: string;

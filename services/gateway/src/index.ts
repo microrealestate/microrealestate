@@ -113,18 +113,22 @@ async function onStartUp(application: Application) {
   const config = Service.getInstance().envConfig.getValues();
   application.set('trust proxy', config.TRUST_PROXY);
   application.use(generalLimiter);
-  if (config.PRODUCTION) {
-    application.use((_req, res, next) => {
+  application.use((_req, res, next) => {
+    if (config.PRODUCTION) {
       res.setHeader(
         'Strict-Transport-Security',
         'max-age=31536000; includeSubDomains'
       );
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-      res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-      next();
-    });
-  }
+    }
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
+  application.use(['/api', '/tenantapi'], (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   if (config.LOGGER_LEVEL === 'debug') {
     application.get('/ip', (req, res) => res.send(req.ip));
   }

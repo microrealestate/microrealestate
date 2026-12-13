@@ -6,7 +6,7 @@ services:
     mem_limit: !reset null
     memswap_limit: !reset null
     ports:
-      - '6379:6379'
+      - '127.0.0.1:6379:6379'
     networks:
       - data
       - egress
@@ -17,7 +17,7 @@ services:
     mem_limit: !reset null
     memswap_limit: !reset null
     ports:
-      - '27017:27017'
+      - '127.0.0.1:27017:27017'
     networks:
       - data
       - egress
@@ -59,7 +59,7 @@ services:
     expose:
       - '8900'
     ports:
-      - '9230:9230'
+      - '127.0.0.1:9230:9230'
     depends_on:
       redis:
         condition: service_started
@@ -99,7 +99,7 @@ services:
       - ../services/gateway/package.json:/usr/app/services/gateway/package.json
       - ../services/gateway/tsconfig.json:/usr/app/services/gateway/tsconfig.json
     ports: !override
-      - '9225:9225'
+      - '127.0.0.1:9225:9225'
     networks:
       - edge
       - web-landlord
@@ -135,7 +135,7 @@ services:
       - ../services/authenticator/package.json:/usr/app/services/authenticator/package.json
       - ../services/authenticator/tsconfig.json:/usr/app/services/authenticator/tsconfig.json
     ports:
-      - '9226:9226'
+      - '127.0.0.1:9226:9226'
     networks:
       - svc
       - data
@@ -171,7 +171,7 @@ services:
       - ../services/pdfgenerator/package.json:/usr/app/services/pdfgenerator/package.json
       - ../services/pdfgenerator/tsconfig.json:/usr/app/services/pdfgenerator/tsconfig.json
     ports:
-      - '9227:9227'
+      - '127.0.0.1:9227:9227'
     networks:
       - svc
       - data
@@ -205,7 +205,7 @@ services:
       - ../services/emailer/package.json:/usr/app/services/emailer/package.json
       - ../services/emailer/tsconfig.json:/usr/app/services/emailer/tsconfig.json
     ports:
-      - '9228:9228'
+      - '127.0.0.1:9228:9228'
     depends_on:
       smtp4dev:
         condition: service_started
@@ -224,7 +224,7 @@ services:
     expose:
       - '25'
     ports:
-      - '5080:80'
+      - '127.0.0.1:5080:80'
     networks:
       - svc
       - egress # the svc network is internal, published ports need egress
@@ -258,7 +258,7 @@ services:
       - ../services/api/package.json:/usr/app/services/api/package.json
       - ../services/api/tsconfig.json:/usr/app/services/api/tsconfig.json
     ports:
-      - '9229:9229'
+      - '127.0.0.1:9229:9229'
     networks:
       - svc
       - data
@@ -293,7 +293,7 @@ services:
       - ../services/tenantapi/package.json:/usr/app/services/tenantapi/package.json
       - ../services/tenantapi/tsconfig.json:/usr/app/services/tenantapi/tsconfig.json
     ports:
-      - '9240:9240'
+      - '127.0.0.1:9240:9240'
     networks:
       - svc
       - data

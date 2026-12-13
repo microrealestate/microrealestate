@@ -17,27 +17,37 @@ import SearchFilterBar, {
   selectedValues
 } from '@/components/SearchFilterBar';
 import NewTenantDialog from '@/components/tenants/NewTenantDialog';
-import TenantList from '@/components/tenants/TenantList';
+import {
+  gapRank,
+  type TenantRow,
+  useCheckLabels
+} from '@/components/tenants/TenantGaps';
+import TenantTable from '@/components/tenants/TenantTable';
 import { useStore } from '@/providers/StoreProvider';
 import { fetchTenants, QueryKeys } from '@/utils/restcalls';
+import { TENANT_CHECKS, tenantGaps } from '@/utils/tenantgaps';
 
 type TenantFilters = {
   statuses: string[];
   leases: string[];
+  checks: string[];
   searchText: string;
 };
 
-function _filterData(
-  data: API.Landlord.Tenant.OccupantData[] = [],
-  filters: TenantFilters
-) {
+function _filterData(rows: TenantRow[], filters: TenantFilters) {
   let filteredItems = filters.statuses.length
-    ? data.filter(({ status }) => filters.statuses.includes(status))
-    : data;
+    ? rows.filter(({ tenant }) => filters.statuses.includes(tenant.status))
+    : rows;
 
   if (filters.leases.length) {
-    filteredItems = filteredItems.filter(({ lease }) =>
-      filters.leases.includes(DOMPurify.sanitize(lease?.name ?? ''))
+    filteredItems = filteredItems.filter(({ tenant }) =>
+      filters.leases.includes(DOMPurify.sanitize(tenant.lease?.name ?? ''))
+    );
+  }
+
+  if (filters.checks.length) {
+    filteredItems = filteredItems.filter(({ gaps }) =>
+      gaps.some(({ check }) => filters.checks.includes(check))
     );
   }
 
@@ -48,7 +58,7 @@ function _filterData(
       .replace(regExp, '');
 
     filteredItems = filteredItems.filter(
-      ({ isCompany, name, manager, contacts, properties }) => {
+      ({ tenant: { isCompany, name, manager, contacts, properties } }) => {
         let found =
           name.replace(regExp, '').toLowerCase().indexOf(cleanedSearchText) !==
           -1;
@@ -102,9 +112,11 @@ function Tenants() {
     queryFn: () => fetchTenants(store)
   });
   const [openNewTenantDialog, setOpenNewTenantDialog] = useState(false);
+  const checkLabels = useCheckLabels();
   const [searchFilters, setSearchFilters] = useState<TenantFilters>({
     statuses: [],
     leases: [],
+    checks: [],
     searchText: ''
   });
   const handleSearch = useCallback(
@@ -112,6 +124,7 @@ function Tenants() {
       setSearchFilters({
         statuses: selectedValues(searched, 'filter.statuses'),
         leases: selectedValues(searched, 'filter.leases'),
+        checks: selectedValues(searched, 'filter.checks'),
         searchText: text
       });
     },
@@ -150,9 +163,17 @@ function Tenants() {
         label: t('Status'),
         isDefault: true,
         values: statuses
+      },
+      {
+        id: 'filter.checks',
+        label: t('To fix'),
+        values: TENANT_CHECKS.map((check) => ({
+          id: check,
+          label: checkLabels[check]
+        }))
       }
     ];
-  }, [data, t]);
+  }, [data, t, checkLabels]);
 
   const actions = useMemo(
     () => [
@@ -166,9 +187,16 @@ function Tenants() {
     [onNewTenant, t]
   );
 
+  const rows = useMemo(() => {
+    const today = new Date();
+    return (data ?? [])
+      .map((tenant) => ({ tenant, gaps: tenantGaps(tenant, today) }))
+      .sort((a, b) => gapRank(a.gaps) - gapRank(b.gaps));
+  }, [data]);
+
   const filteredTenants = useMemo(
-    () => _filterData(data, searchFilters),
-    [data, searchFilters]
+    () => _filterData(rows, searchFilters),
+    [rows, searchFilters]
   );
 
   if (isError) {
@@ -202,7 +230,7 @@ function Tenants() {
         />
       ) : (
         <PaginatedList items={filteredTenants}>
-          {(pageTenants) => <TenantList tenants={pageTenants} />}
+          {(pageTenants) => <TenantTable rows={pageTenants} />}
         </PaginatedList>
       )}
       <NewTenantDialog

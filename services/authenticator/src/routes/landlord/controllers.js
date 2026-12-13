@@ -18,17 +18,19 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import * as Utils from './utils';
 
+function allFilled(...values) {
+  return values.every(
+    (value) => typeof value === 'string' && value.trim() !== ''
+  );
+}
+
 async function isSignUpAvailable() {
   return (await Collections.Account.countDocuments({})) === 0;
 }
 
 export const signUp = Middlewares.asyncWrapper(async (req, res) => {
   const { firstname, lastname, email, password } = req.body;
-  if (
-    [firstname, lastname, email, password]
-      .map((el) => (el || '').trim())
-      .some((el) => !!el === false)
-  ) {
+  if (!allFilled(firstname, lastname, email, password)) {
     throw new ServiceError('missing fields', 422);
   }
   if (!isStrongPassword(password)) {
@@ -68,14 +70,15 @@ export const signIn = Middlewares.asyncWrapper(async (req, res) => {
 });
 
 export const refreshToken = Middlewares.asyncWrapper(async (req, res) => {
-  const { REFRESH_TOKEN_SECRET } = Service.getInstance().envConfig.getValues();
   const cookieAttrs = Cookies.getTokenCookieAttributes(req);
 
   logger.debug('give a new refresh token');
 
   const oldRefreshToken = req.cookies.refreshToken;
-  if (!oldRefreshToken) {
-    logger.error('missing the original refresh token');
+  const payload = Utils.verifiedRefreshToken(oldRefreshToken);
+  if (!payload) {
+    logger.error('missing, invalid or expired original refresh token');
+    res.clearCookie('refreshToken', cookieAttrs);
     throw new ServiceError('invalid credentials', 403);
   }
 
@@ -86,38 +89,18 @@ export const refreshToken = Middlewares.asyncWrapper(async (req, res) => {
     throw new ServiceError('invalid credentials', 403);
   }
 
-  let account;
-  let sessionVersion;
-  try {
-    const payload = jwt.verify(oldRefreshToken, REFRESH_TOKEN_SECRET);
-    account = payload?.account;
-    sessionVersion = payload?.sessionVersion ?? 0;
-  } catch (_exc) {
-    logger.error('invalid or expired original refresh token');
-    await Utils.clearTokens(oldRefreshToken);
-    res.clearCookie('refreshToken', cookieAttrs);
-    throw new ServiceError('invalid credentials', 403);
-  }
+  const email = payload.account?.email;
+  const dbAccount = email
+    ? await Collections.Account.findOne({
+        email: email.toLowerCase()
+      }).lean()
+    : null;
 
-  if (!account) {
-    logger.error('account not found in original refresh token');
-    await Utils.clearTokens(oldRefreshToken);
-    res.clearCookie('refreshToken', cookieAttrs);
-    throw new ServiceError('invalid credentials', 403);
-  }
-
-  const dbAccount = await Collections.Account.findOne({
-    email: account.email.toLowerCase()
-  }).lean();
-  if (!dbAccount) {
-    logger.error('account of the original refresh token no longer exists');
-    await Utils.clearTokens(oldRefreshToken);
-    res.clearCookie('refreshToken', cookieAttrs);
-    throw new ServiceError('invalid credentials', 403);
-  }
-
-  if (sessionVersion !== (dbAccount.sessionVersion ?? 0)) {
-    logger.error('original refresh token issued before a password change');
+  if (
+    !dbAccount ||
+    (payload.sessionVersion ?? 0) !== (dbAccount.sessionVersion ?? 0)
+  ) {
+    logger.error('original refresh token no longer matches an account');
     await Utils.clearTokens(oldRefreshToken);
     res.clearCookie('refreshToken', cookieAttrs);
     throw new ServiceError('invalid credentials', 403);
@@ -132,12 +115,6 @@ export const refreshToken = Middlewares.asyncWrapper(async (req, res) => {
     dbAccount.sessionVersion ?? 0
   );
 
-  if (!refreshToken) {
-    res.clearCookie('refreshToken', cookieAttrs);
-    await Utils.clearTokens(oldRefreshToken);
-    throw new ServiceError('invalid credentials', 403);
-  }
-
   await Utils.clearTokens(oldRefreshToken, 10);
 
   res.cookie('refreshToken', refreshToken, {
@@ -150,28 +127,21 @@ export const refreshToken = Middlewares.asyncWrapper(async (req, res) => {
 });
 
 export const getSession = Middlewares.asyncWrapper(async (req, res) => {
-  const { REFRESH_TOKEN_SECRET } = Service.getInstance().envConfig.getValues();
   const refreshToken = req.cookies.refreshToken;
+  const payload = Utils.verifiedRefreshToken(refreshToken);
+  if (!payload) {
+    logger.error('missing, invalid or expired session refresh token');
+    throw new ServiceError('invalid session', 401);
+  }
+
   const accessToken = await Service.getInstance().redisClient.get(refreshToken);
   if (!accessToken) {
     logger.error('cannot return session refresh token not found in database');
     throw new ServiceError('invalid session', 401);
   }
 
-  let email;
-  let sessionVersion;
-  try {
-    const payload = jwt.verify(refreshToken, REFRESH_TOKEN_SECRET);
-    if (payload?.account?.email) {
-      email = payload.account.email;
-    }
-    sessionVersion = payload?.sessionVersion ?? 0;
-  } catch (exc) {
-    logger.error(formatError(exc));
-    await Utils.clearTokens(refreshToken);
-    throw new ServiceError('invalid session', 401);
-  }
-
+  const email = payload.account?.email;
+  const sessionVersion = payload.sessionVersion ?? 0;
   if (!email) {
     logger.error('invalid session email not found in refresh token');
     throw new ServiceError('invalid session', 401);
@@ -234,7 +204,9 @@ export const signOut = Middlewares.asyncWrapper(async (req, res) => {
   }
 
   res.clearCookie('refreshToken', cookieAttrs);
-  await Utils.clearTokens(refreshToken);
+  if (Utils.verifiedRefreshToken(refreshToken)) {
+    await Utils.clearTokens(refreshToken);
+  }
   res.sendStatus(204);
 });
 
@@ -242,7 +214,7 @@ export const forgotPassword = Middlewares.asyncWrapper(async (req, res) => {
   const { ACCESS_TOKEN_SECRET, EMAILER_URL, RESET_TOKEN_SECRET } =
     Service.getInstance().envConfig.getValues();
   const { email } = req.body;
-  if (!email) {
+  if (!allFilled(email)) {
     logger.error('missing email field');
     throw new ServiceError('missing fields', 422);
   }
@@ -253,8 +225,9 @@ export const forgotPassword = Middlewares.asyncWrapper(async (req, res) => {
     const token = jwt.sign({ email }, RESET_TOKEN_SECRET, {
       expiresIn: '1h'
     });
-    await Service.getInstance().redisClient.set(token, email);
-    await Service.getInstance().redisClient.expire(token, 60 * 60);
+    await Service.getInstance().redisClient.set(token, email, {
+      expiration: { type: 'EX', value: 60 * 60 }
+    });
 
     try {
       await axios.post(
@@ -286,10 +259,17 @@ export const forgotPassword = Middlewares.asyncWrapper(async (req, res) => {
 export const resetPassword = Middlewares.asyncWrapper(async (req, res) => {
   const { RESET_TOKEN_SECRET } = Service.getInstance().envConfig.getValues();
   const { resetToken, password } = req.body;
-  if (
-    [resetToken, password].map((el) => el.trim()).some((el) => !!el === false)
-  ) {
+  if (!allFilled(resetToken, password)) {
     throw new ServiceError('missing fields', 422);
+  }
+  if (!isStrongPassword(password)) {
+    throw new ServiceError('weak password', 400);
+  }
+
+  try {
+    jwt.verify(resetToken, RESET_TOKEN_SECRET);
+  } catch (error) {
+    throw new ServiceError(error, 403);
   }
 
   const email = await Service.getInstance().redisClient.get(resetToken);
@@ -298,16 +278,6 @@ export const resetPassword = Middlewares.asyncWrapper(async (req, res) => {
   }
 
   await Service.getInstance().redisClient.del(resetToken);
-
-  try {
-    jwt.verify(resetToken, RESET_TOKEN_SECRET);
-  } catch (error) {
-    throw new ServiceError(error, 403);
-  }
-
-  if (!isStrongPassword(password)) {
-    throw new ServiceError('weak password', 400);
-  }
 
   const account = await Collections.Account.findOne({
     email: email.toLowerCase()
@@ -325,11 +295,7 @@ export const resetPassword = Middlewares.asyncWrapper(async (req, res) => {
 export const changePassword = Middlewares.asyncWrapper(async (req, res) => {
   const cookieAttrs = Cookies.getTokenCookieAttributes(req);
   const { currentPassword, newPassword } = req.body;
-  if (
-    [currentPassword, newPassword]
-      .map((el) => (el || '').trim())
-      .some((el) => !!el === false)
-  ) {
+  if (!allFilled(currentPassword, newPassword)) {
     throw new ServiceError('missing fields', 422);
   }
 
@@ -361,7 +327,7 @@ export const changePassword = Middlewares.asyncWrapper(async (req, res) => {
   await account.save();
 
   const refreshToken = req.cookies.refreshToken;
-  if (refreshToken) {
+  if (Utils.verifiedRefreshToken(refreshToken)) {
     await Utils.clearTokens(refreshToken);
   }
   res.clearCookie('refreshToken', cookieAttrs);
@@ -416,11 +382,7 @@ function realmMemberEmails(realm) {
 export const provisionMember = Middlewares.asyncWrapper(async (req, res) => {
   const callerEmail = Middlewares.getCallerEmail(req).toLowerCase();
   const { firstname, lastname, email } = req.body;
-  if (
-    [firstname, lastname, email]
-      .map((el) => (el || '').trim())
-      .some((el) => !!el === false)
-  ) {
+  if (!allFilled(firstname, lastname, email)) {
     throw new ServiceError('missing fields', 422);
   }
 
@@ -477,7 +439,7 @@ export const deleteMember = Middlewares.asyncWrapper(async (req, res) => {
 async function userSignIn(req, res) {
   const cookieAttrs = Cookies.getTokenCookieAttributes(req);
   const { email, password } = req.body;
-  if ([email, password].map((el) => el.trim()).some((el) => !!el === false)) {
+  if (!allFilled(email, password)) {
     logger.error('login failed some fields are missing');
     throw new ServiceError('missing fields', 422);
   }

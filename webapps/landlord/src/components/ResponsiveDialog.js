@@ -98,8 +98,8 @@ export default function ResponsiveDialog({
           <div
             className={
               fullScreen
-                ? 'flex min-h-0 flex-1 justify-center overflow-y-auto p-4'
-                : 'flex justify-center p-4 max-h-96 overflow-y-auto'
+                ? 'flex min-h-0 flex-1 overflow-y-auto p-4 *:w-full'
+                : 'flex max-h-96 min-h-0 overflow-y-auto p-4 *:w-full'
             }
           >
             {renderContent()}

@@ -157,7 +157,11 @@ export function needInternalKey(
 }
 
 export function checkOrganization() {
-  return async (request: Request, response: Response, next: NextFunction) => {
+  const check = async (
+    request: Request,
+    response: Response,
+    next: NextFunction
+  ) => {
     if (skipPaths.includes(request.path)) {
       return next();
     }
@@ -199,6 +203,9 @@ export function checkOrganization() {
 
     next();
   };
+
+  return (request: Request, response: Response, next: NextFunction) =>
+    check(request, response, next).catch(next);
 }
 
 export function onlyCallers(types: [CallerType, ...CallerType[]]) {

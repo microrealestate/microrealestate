@@ -30,5 +30,6 @@ module.exports = withNextIntl({
     return config;
   },
   basePath: '/landlord',
+  images: { unoptimized: true },
   productionBrowserSourceMaps: true
 });

@@ -4,10 +4,12 @@ import { cn } from '../../utils';
 
 const Drawer = ({
   shouldScaleBackground = true,
+  repositionInputs = false,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Root>) => (
   <DrawerPrimitive.Root
     shouldScaleBackground={shouldScaleBackground}
+    repositionInputs={repositionInputs}
     {...props}
   />
 );
@@ -31,6 +33,56 @@ const DrawerOverlay = React.forwardRef<
 ));
 DrawerOverlay.displayName = DrawerPrimitive.Overlay.displayName;
 
+function FitVisualViewport() {
+  React.useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) {
+      return;
+    }
+    const root = document.documentElement;
+
+    const revealFocusedField = () => {
+      const field = document.activeElement;
+      if (
+        !(field instanceof HTMLElement) ||
+        !field.closest('[data-vaul-drawer]') ||
+        !(field.matches('input, textarea, select') || field.isContentEditable)
+      ) {
+        return;
+      }
+      requestAnimationFrame(() => field.scrollIntoView({ block: 'nearest' }));
+    };
+
+    const fit = () => {
+      const bottom = Math.max(
+        0,
+        window.innerHeight - viewport.height - viewport.offsetTop
+      );
+      root.style.setProperty('--drawer-height', `${viewport.height}px`);
+      root.style.setProperty('--drawer-bottom', `${bottom}px`);
+    };
+
+    const onResize = () => {
+      fit();
+      revealFocusedField();
+    };
+
+    fit();
+    viewport.addEventListener('resize', onResize);
+    viewport.addEventListener('scroll', fit);
+    document.addEventListener('focusin', revealFocusedField);
+    return () => {
+      viewport.removeEventListener('resize', onResize);
+      viewport.removeEventListener('scroll', fit);
+      document.removeEventListener('focusin', revealFocusedField);
+      root.style.removeProperty('--drawer-height');
+      root.style.removeProperty('--drawer-bottom');
+    };
+  }, []);
+
+  return null;
+}
+
 const DrawerContent = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content> & {
@@ -47,12 +99,13 @@ const DrawerContent = React.forwardRef<
       <DrawerPrimitive.Content
         ref={ref}
         className={cn(
-          'fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto flex-col rounded-t-[10px] border bg-popover text-popover-foreground',
-          fullScreen ? 'm-0! top-0 size-full max-h-full!' : '',
+          'fixed inset-x-0 bottom-(--drawer-bottom,0px) z-50 mt-24 flex h-auto max-h-(--drawer-height,100dvh) flex-col rounded-t-[10px] border bg-popover text-popover-foreground',
+          fullScreen ? 'm-0! h-(--drawer-height,100dvh) w-full' : '',
           className
         )}
         {...props}
       >
+        <FitVisualViewport />
         {!hideHandle ? (
           <div className="mx-auto mt-4 h-2 w-[100px] rounded-full bg-muted-foreground/40" />
         ) : null}

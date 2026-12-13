@@ -85,7 +85,7 @@ export default function FileDescriptorDialog({
           <div>{t('Document to provide')}</div>
           <div className="text-base text-muted-foreground font-normal">
             {t(
-              'Describe the document that will be uploaded when creating the lease'
+              'Say which document to collect from each tenant on this contract.'
             )}
           </div>
         </>
@@ -100,12 +100,12 @@ export default function FileDescriptorDialog({
           {() => {
             return (
               <Form autoComplete="off" className="space-y-4">
-                <TextField label={t('Name')} name="name" />
+                <TextField label={t('Document name')} name="name" />
                 <TextField label={t('Description')} name="description" />
                 <SwitchField
                   name="hasExpiryDate"
-                  label={t('An expiry date must be provided')}
-                  aria-label={t('An expiry date must be provided')}
+                  label={t('The document has an expiry date')}
+                  aria-label={t('The document has an expiry date')}
                 />
                 <RadioGroupField label={t('The document is')} name="required">
                   <RadioItem
@@ -116,12 +116,12 @@ export default function FileDescriptorDialog({
                   <RadioItem
                     name="required-yes"
                     value="required"
-                    label={t('Mandatory')}
+                    label={t('Required')}
                   />
                   <RadioItem
                     name="required-onceContractTerminated"
                     value="requiredOnceContractTerminated"
-                    label={t('Mandatory only when contract is terminated')}
+                    label={t('Required when the lease ends')}
                   />
                 </RadioGroupField>
               </Form>

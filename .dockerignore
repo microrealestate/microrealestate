@@ -12,7 +12,6 @@
 ./cli
 ./config
 ./documentation
-./e2e
 ./data
 base.env
 dist

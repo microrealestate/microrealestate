@@ -28,16 +28,26 @@ export async function generateTokens(dbAccount, sessionVersion = 0) {
     }
   );
 
-  await Service.getInstance().redisClient.set(refreshToken, accessToken);
-  await Service.getInstance().redisClient.expire(
-    refreshToken,
-    refreshTokenSeconds()
-  );
+  await Service.getInstance().redisClient.set(refreshToken, accessToken, {
+    expiration: { type: 'EX', value: refreshTokenSeconds() }
+  });
 
   return {
     refreshToken,
     accessToken
   };
+}
+
+export function verifiedRefreshToken(token) {
+  const { REFRESH_TOKEN_SECRET } = Service.getInstance().envConfig.getValues();
+  if (typeof token !== 'string' || !token) {
+    return null;
+  }
+  try {
+    return jwt.verify(token, REFRESH_TOKEN_SECRET);
+  } catch {
+    return null;
+  }
 }
 
 export async function clearTokens(refreshToken, gracePeriodSeconds = 0) {

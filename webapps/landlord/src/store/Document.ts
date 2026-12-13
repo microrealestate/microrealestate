@@ -58,7 +58,13 @@ export default class Document {
     }
   }
 
-  *create(document: Partial<DocumentType>) {
+  *create(
+    document: Partial<DocumentType> & {
+      tenantId?: string;
+      leaseId?: string;
+      templateId?: string;
+    }
+  ) {
     try {
       const response: AxiosResponse<DocumentType> = yield apiClient.post(
         '/documents',

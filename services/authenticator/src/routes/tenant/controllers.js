@@ -246,7 +246,7 @@ export const signedIn = Middlewares.asyncWrapper(async (req, res) => {
     ...cookieAttrs,
     maxAge: sessionSeconds * 1000
   });
-  res.json({ sessionToken });
+  res.sendStatus(204);
 });
 
 function tenantDisplayName(tenants, email) {

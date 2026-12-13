@@ -18,6 +18,7 @@ import type {
 } from '@microrealestate/shared';
 import axios from 'axios';
 import moment from 'moment';
+import type { ClientSession } from 'mongoose';
 import { customAlphabet } from 'nanoid';
 import * as Contract from './contract';
 import * as FD from './frontdata';
@@ -79,6 +80,24 @@ async function buildPropertyMap(
     acc[String(property._id)] = property;
     return acc;
   }, {});
+}
+
+async function assertLeaseInRealm(
+  realmId: string,
+  leaseId: string | undefined,
+  session?: ClientSession
+) {
+  if (!leaseId) {
+    return;
+  }
+  const lease =
+    Collections.ObjectId.isValid(leaseId) &&
+    (await Collections.Lease.exists({ _id: leaseId, realmId }).session(
+      session ?? null
+    ));
+  if (!lease) {
+    throw new ServiceError(`lease not found: ${leaseId}`, 422);
+  }
 }
 
 function assertAvailableForRent(
@@ -143,10 +162,16 @@ async function fetchTenants(
                     $expr: {
                       $and: [
                         { $eq: ['$realmId', '$$tenant_realmId'] },
-                        { $eq: ['$tenantId', '$$tenant_tenantId'] },
-                        { $eq: ['$leaseId', '$$tenant_leaseId'] },
+                        {
+                          $in: [
+                            '$$tenant_tenantId',
+                            { $ifNull: ['$relatesTo.tenants', []] }
+                          ]
+                        },
+                        {
+                          $eq: ['$relatesTo.template', '$$template_templateId']
+                        },
                         { $eq: ['$type', 'file'] },
-                        { $eq: ['$templateId', '$$template_templateId'] },
                         { $not: ['$deletedAt'] }
                       ]
                     }
@@ -155,11 +180,9 @@ async function fetchTenants(
                 {
                   $project: {
                     realmId: 0,
-                    leaseId: 0,
-                    tenantId: 0,
+                    relatesTo: 0,
                     type: 0,
                     mimeType: 0,
-                    templateId: 0,
                     url: 0
                   }
                 }
@@ -183,7 +206,7 @@ async function fetchTenants(
   ]);
 
   await Collections.Tenant.populate(tenants, [
-    { path: 'leaseId' },
+    { path: 'leaseId', match: { realmId } },
     { path: 'properties.propertyId' }
   ]);
 
@@ -233,6 +256,8 @@ export const add: Middlewares.AsyncRequestHandler<
     logger.error('missing tenant name');
     throw new ServiceError('missing fields', 422);
   }
+
+  await assertLeaseInRealm(String(realm._id), occupant.leaseId);
 
   const propertyMap = await buildPropertyMap(realm);
   assertAvailableForRent(propertyMap, occupant.properties);
@@ -313,6 +338,8 @@ export const update: Middlewares.AsyncRequestHandler<
     if (!originalOccupant) {
       throw new ServiceError('tenant not found', 404);
     }
+
+    await assertLeaseInRealm(String(realm._id), newOccupant.leaseId, session);
 
     assertAvailableForRent(
       propertyMap,
@@ -434,7 +461,7 @@ export const update: Middlewares.AsyncRequestHandler<
         _id: occupantId
       },
       {
-        $set: newOccupant,
+        $set: { ...newOccupant, realmId: realm._id },
         $unset: !newOccupant.isCompany
           ? { company: '', legalForm: '', siret: '', capital: '' }
           : {}

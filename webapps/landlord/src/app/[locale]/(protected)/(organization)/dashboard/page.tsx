@@ -60,7 +60,7 @@ const DashboardContent = observer(function DashboardContent() {
     >
       <div className="@container/dashboard flex flex-col gap-4 md:gap-6">
         <PropertyThresholdAlert />
-        <div className="grid gap-4 md:gap-6 @min-[48rem]:grid-cols-2">
+        <div className="grid gap-4 md:gap-6 @3xl:grid-cols-2">
           <div className="grid grid-cols-2 content-start gap-4 md:gap-6">
             <div className="col-span-2">
               <OccupancyRateCard />

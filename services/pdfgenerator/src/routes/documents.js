@@ -22,10 +22,10 @@ import {
 } from '@microrealestate/shared';
 import express from 'express';
 import fs from 'fs-extra';
-import Handlebars from 'handlebars';
 import i18n from 'i18n';
 import moment from 'moment';
 import * as pdf from '../pdf';
+import { resolveMarker } from '../utils/templatemarker';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const UPLOADS_DIRECTORY = path.join(__dirname, '..', '..', 'uploads');
@@ -241,7 +241,9 @@ async function verifyReceiptAccess(req, res, next) {
     tenant = await Collections.Tenant.findOne({
       _id: req.params.id,
       'contacts.email': Middlewares.getCallerEmail(req)
-    }).lean();
+    })
+      .collation({ locale: 'en', strength: 2 })
+      .lean();
   } catch {
     return res.sendStatus(403);
   }
@@ -349,16 +351,7 @@ function _resolveTemplates(element, templateValues) {
 
   if (element.type === 'template') {
     element.type = 'text';
-    const escapedValues = Object.fromEntries(
-      Object.entries(templateValues).map(([key, value]) => [
-        key,
-        typeof value === 'string'
-          ? Handlebars.Utils.escapeExpression(value)
-          : value
-      ])
-    );
-    element.text = Handlebars.compile(element.attrs.id)(escapedValues) || ' ';
-    element.text = element.text.replace(/&#x27;/g, "'");
+    element.text = resolveMarker(element.attrs?.id, templateValues) || ' ';
     delete element.attrs;
   }
   return element;
@@ -565,6 +558,16 @@ export default function () {
         documentToCreate.expiryDate =
           DateFormat.formatDate(dataSet.expiryDate) || '';
         documentToCreate.url = dataSet.url || '';
+        if (
+          documentToCreate.url &&
+          !Storage.isInRealmFolder(
+            documentToCreate.url,
+            req.realm.name,
+            String(req.realm._id)
+          )
+        ) {
+          throw new ServiceError('invalid document url', 422);
+        }
         if (documentToCreate.url) {
           documentToCreate.folder = `/${documentToCreate.url
             .split('/')

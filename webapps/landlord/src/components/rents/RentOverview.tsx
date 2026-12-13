@@ -18,7 +18,7 @@ function OverviewCard({
   return (
     <Card className="@container p-4 lg:p-5">
       <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="mt-1 whitespace-nowrap text-lg font-bold tabular-nums @[13rem]:text-xl @[16rem]:text-2xl">
+      <div className="mt-1 whitespace-nowrap text-lg font-bold tabular-nums @[13rem]:text-xl @3xs:text-2xl">
         {value}
       </div>
       <div className="mt-3 space-y-2 text-sm text-muted-foreground">

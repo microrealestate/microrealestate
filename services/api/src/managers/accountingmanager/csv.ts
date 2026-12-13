@@ -14,6 +14,12 @@ import {
   type TenantData
 } from './shared';
 
+const FORMULA_START = /^[=+\-@\t\r]/;
+
+function asCsvText(value: string): string {
+  return FORMULA_START.test(value) ? `'${value}` : value;
+}
+
 interface NumberFormatObj {
   format: (value: number) => string | number;
 }
@@ -57,9 +63,9 @@ function _incomingTenants(
 
       return {
         _id: tenant._id,
-        name: tenant.name,
-        reference: tenant.reference,
-        properties: _getPropertiesAsString(tenant),
+        name: asCsvText(tenant.name),
+        reference: asCsvText(tenant.reference),
+        properties: asCsvText(_getPropertiesAsString(tenant)),
         beginDate,
         endDate,
         terminationDate,
@@ -120,9 +126,9 @@ function _outgoingTenants(
 
       return {
         _id: tenant._id,
-        name: tenant.name,
-        reference: tenant.reference,
-        properties: _getPropertiesAsString(tenant),
+        name: asCsvText(tenant.name),
+        reference: asCsvText(tenant.reference),
+        properties: asCsvText(_getPropertiesAsString(tenant)),
         beginDate,
         endDate,
         terminationDate,
@@ -191,11 +197,13 @@ function _getSettlementsForCSV(
 
     return {
       tenantId: tenant._id,
-      tenant: `${tenant.name}\n${
-        tenant.reference
-      }\n${beginDate} - ${endDate}\n${i18n.__('Deposit: {{deposit}}', {
-        deposit: NumberFormat.format(sumDeposit(tenant.securityDeposit))
-      })}\n${tenant.properties.map(({ name }) => name).join('\n')}`,
+      tenant: asCsvText(
+        `${tenant.name}\n${
+          tenant.reference
+        }\n${beginDate} - ${endDate}\n${i18n.__('Deposit: {{deposit}}', {
+          deposit: NumberFormat.format(sumDeposit(tenant.securityDeposit))
+        })}\n${tenant.properties.map(({ name }) => name).join('\n')}`
+      ),
       beginDate,
       endDate,
       settlements

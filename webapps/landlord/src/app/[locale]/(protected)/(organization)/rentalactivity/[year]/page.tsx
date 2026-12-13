@@ -153,14 +153,16 @@ function RentalActivity() {
     >
       <Tabs defaultValue="incoming">
         <TabsList className="flex items-start justify-start h-auto w-full overflow-x-auto">
-          <TabsTrigger value="incoming" className="min-w-48 shrink-0">{`${t(
-            'Incoming tenants'
-          )} (${
+          <TabsTrigger
+            value="incoming"
+            className="min-w-48 shrink-0"
+          >{`${t('Incoming tenants')} (${
             rentalActivity(store).incomingTenants?.length || 0
           })`}</TabsTrigger>
-          <TabsTrigger value="outgoing" className="min-w-48 shrink-0">{`${t(
-            'Outgoing tenants'
-          )} (${
+          <TabsTrigger
+            value="outgoing"
+            className="min-w-48 shrink-0"
+          >{`${t('Outgoing tenants')} (${
             rentalActivity(store).outgoingTenants?.length || 0
           })`}</TabsTrigger>
           <TabsTrigger value="settlements" className="min-w-48 shrink-0">{`${t(

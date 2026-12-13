@@ -26,7 +26,7 @@ export function isDocumentId(documentId) {
   return DOCUMENT_IDS.includes(documentId);
 }
 
-function toDownloadName(name) {
+export function toDownloadName(name) {
   const safeName = String(name || '')
     .replace(/[^\p{L}\p{N} ._-]+/gu, '_')
     .replace(/^[ ._]+/, '')

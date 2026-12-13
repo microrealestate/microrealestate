@@ -2,7 +2,7 @@
 
 How a release is cut. The model is **build once, promote later**: CI builds and publishes images tagged with the commit sha on every merge to `main`, and a release simply *promotes* an already-published set of images to a version tag. Nothing is rebuilt at release time, so the shipped images are byte-for-byte the artifacts CI produced.
 
-There are no end-to-end (Cypress) tests in either workflow — releases go straight from a green `main` to published images.
+Releases go straight from a green `main` to published images.
 
 ## Prerequisites
 

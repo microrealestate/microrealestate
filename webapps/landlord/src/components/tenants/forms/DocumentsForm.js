@@ -3,8 +3,8 @@ import { Button } from '@microrealestate/commonui/components/ui/button';
 import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 import { useStore } from '@/providers/StoreProvider';
-import TenantDocumentList from '../TenantDocumentList';
-import UploadFileList from '../UploadFileList';
+import FilesToCollect from '../FilesToCollect';
+import WrittenDocuments from '../WrittenDocuments';
 
 export default function DocumentsForm({ onSubmit, readOnly }) {
   const t = useTranslations('common');
@@ -16,12 +16,17 @@ export default function DocumentsForm({ onSubmit, readOnly }) {
 
   return (
     <>
-      <Section label={t('Uploaded documents')}>
-        <UploadFileList disabled={readOnly} />
+      <Section
+        label={t('Written documents')}
+        description={t(
+          'Documents you write in the editor, from a blank page or one of your templates.'
+        )}
+      >
+        <WrittenDocuments disabled={!!readOnly} />
       </Section>
 
-      <Section label={t('Text documents')}>
-        <TenantDocumentList disabled={readOnly} />
+      <Section label={t('Supporting documents')}>
+        <FilesToCollect disabled={!!readOnly} />
       </Section>
 
       {store.tenant.selected.stepperMode && (

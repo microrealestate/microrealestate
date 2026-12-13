@@ -15,7 +15,6 @@
   "workspaces": {
     "packages": [
       "cli",
-      "e2e",
       "services/*",
       "webapps/*",
       "shared"
@@ -33,9 +32,6 @@
     "strings": "tsx cli/src/index.ts strings",
     "lint": "biome check --write && yarn lint:tailwind",
     "lint:tailwind": "eslint --fix webapps",
-    "e2e:ci": "yarn workspace @microrealestate/e2e run cypress:ci",
-    "e2e:run": "yarn workspace @microrealestate/e2e run cypress:run",
-    "e2e:open": "yarn workspace @microrealestate/e2e run cypress:open",
     "generate:dockerfiles": "tsx docker/scripts/generate-dockerfiles.ts",
     "generate:version": "node scripts/generate-version.mjs",
     "validate:dockerfiles": "tsx docker/scripts/generate-dockerfiles.ts --validate-only",

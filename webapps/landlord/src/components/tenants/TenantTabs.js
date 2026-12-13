@@ -6,6 +6,7 @@ import {
   TabsTrigger
 } from '@microrealestate/commonui/components/ui/tabs';
 import { observer } from 'mobx-react-lite';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { LuTriangleAlert } from 'react-icons/lu';
 import { useStore } from '@/providers/StoreProvider';
@@ -24,16 +25,19 @@ function TabCard({ children, readOnly }) {
   );
 }
 
+const TABS = ['tenant', 'lease', 'billing', 'documents'];
+
 function TenantTabs({ onSubmit, readOnly }) {
   const t = useTranslations('common');
   const store = useStore();
+  const tab = useSearchParams().get('tab');
 
   const hasMissingCompulsoryDocuments =
     store.tenant.selected?.filesToUpload?.some(({ missing }) => missing);
 
   return (
     <>
-      <Tabs defaultValue="tenant">
+      <Tabs defaultValue={TABS.includes(tab) ? tab : 'tenant'}>
         <TabsList className="flex items-start justify-start size-auto overflow-x-auto">
           <TabsTrigger value="tenant" className="min-w-48 sm:w-full">
             {t('Tenant')}

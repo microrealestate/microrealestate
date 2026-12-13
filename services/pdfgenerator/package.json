@@ -18,7 +18,6 @@
     "express": "catalog:",
     "file-url": "3.0.0",
     "fs-extra": "10.1.0",
-    "handlebars": "catalog:",
     "i18n": "catalog:",
     "locale": "catalog:",
     "moment": "catalog:",

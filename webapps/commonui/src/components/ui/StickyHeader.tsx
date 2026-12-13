@@ -10,6 +10,7 @@ export function StickyHeader({
 }) {
   const [stuck, setStuck] = useState(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -28,10 +29,30 @@ export function StickyHeader({
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    const header = headerRef.current;
+    const parent = header?.parentElement;
+    if (!header || !parent) return;
+
+    const observer = new ResizeObserver(() =>
+      parent.style.setProperty(
+        '--sticky-header-h',
+        `${header.getBoundingClientRect().height}px`
+      )
+    );
+
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      parent.style.removeProperty('--sticky-header-h');
+    };
+  }, []);
+
   return (
     <>
       <div ref={sentinelRef} aria-hidden="true" />
       <div
+        ref={headerRef}
         className={cn(
           'sticky top-(--shell-top,0px) z-40 bg-card p-3 transition-shadow',
           stuck

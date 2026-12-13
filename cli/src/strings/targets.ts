@@ -10,7 +10,7 @@ export interface Target {
   harvest: (dir: string) => Harvest;
 }
 
-const CODE = ['src/**/*.{js,ts}', '!src/**/*.test.ts'];
+const CODE = ['src/**/*.{js,ts}'];
 
 export const TARGETS: Target[] = [
   {

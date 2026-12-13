@@ -62,7 +62,8 @@ export const update: Middlewares.AsyncRequestHandler<
   const realm = req.realm;
   if (!realm) throw new ServiceError('Realm not found', 500);
 
-  const lease = req.body;
+  const leaseId = req.params.id;
+  const { _id, ...lease } = req.body;
 
   if (!lease.name) {
     logger.error('missing lease name');
@@ -77,7 +78,7 @@ export const update: Middlewares.AsyncRequestHandler<
 
   let updatedLease: Partial<API.Landlord.Lease.PutUpdateLease.RequestBody> =
     lease;
-  if (setOfUsedLeases.has(lease._id)) {
+  if (setOfUsedLeases.has(leaseId)) {
     updatedLease = {};
     if (lease.name) {
       updatedLease.name = lease.name;
@@ -107,7 +108,7 @@ export const update: Middlewares.AsyncRequestHandler<
 
   const storedLease = await Collections.Lease.findOne({
     realmId: realm._id,
-    _id: lease._id
+    _id: leaseId
   }).lean();
   if (!storedLease) {
     throw new ServiceError('lease not found', 404);
@@ -121,9 +122,9 @@ export const update: Middlewares.AsyncRequestHandler<
   const dbLease = await Collections.Lease.findOneAndUpdate(
     {
       realmId: realm._id,
-      _id: lease._id
+      _id: leaseId
     },
-    leaseDoc,
+    { ...leaseDoc, realmId: realm._id },
     { new: true, runValidators: true }
   ).lean();
 

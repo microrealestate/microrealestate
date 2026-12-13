@@ -181,6 +181,22 @@ export function streamToFile(
   });
 }
 
+function realmFolder(realmName: string, realmId: string) {
+  return `${sanitizeSegment(realmName)}-${sanitizeSegment(realmId)}`;
+}
+
+export function isInRealmFolder(
+  key: unknown,
+  realmName: string,
+  realmId: string
+): boolean {
+  return (
+    typeof key === 'string' &&
+    path.posix.normalize(key) === key &&
+    key.startsWith(`${realmFolder(realmName, realmId)}/`)
+  );
+}
+
 export function buildStorageKey({
   realmName,
   realmId,
@@ -202,7 +218,7 @@ export function buildStorageKey({
   const safeName = sanitizeSegment(
     `${fileName || 'noname'}-${suffix}.${extension}`
   );
-  const dir = [`${sanitizeSegment(realmName)}-${sanitizeSegment(realmId)}`]
+  const dir = [realmFolder(realmName, realmId)]
     .concat(
       folder
         .split('/')

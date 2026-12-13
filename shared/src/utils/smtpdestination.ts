@@ -15,9 +15,6 @@ function _normalize(destination: SmtpDestination | null | undefined) {
   };
 }
 
-/**
- * Whether the password stored for `stored` may be reused for `next`
- */
 export function sameSmtpDestination(
   next: SmtpDestination | null | undefined,
   stored: SmtpDestination | null | undefined
